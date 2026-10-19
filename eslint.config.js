@@ -36,7 +36,14 @@ export default defineConfig([
   {
     // Komponen shadcn hasil generate mengekspor komponen + varian (cva) dari file yang sama.
     files: ['src/components/ui/**/*.tsx'],
-    rules: { 'react-refresh/only-export-components': 'off' },
+    // Kode bawaan shadcn (di-generate ulang lewat CLI): aturan gaya ketat tidak ditegakkan
+    // agar file vendor tidak perlu disunting manual setiap `shadcn add`.
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      '@typescript-eslint/prefer-nullish-coalescing': 'off',
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/array-type': 'off',
+    },
   },
   {
     // Test: `calls[0]!` setelah assert jumlah panggilan lebih jelas daripada guard berulang.

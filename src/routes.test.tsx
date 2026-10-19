@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ErrorCode } from '@/lib/api-error'
 import { applySessionResponse, clearSession, getSession } from '@/lib/auth'
@@ -11,6 +11,20 @@ import { apiErr, json, sessionBody, setupFakeApi } from '@/test/fake-api'
 import { renderApp } from '@/test/render-app'
 
 const api = setupFakeApi()
+
+const balance = {
+  wallet_id: '01a15321-5808-7802-8ed7-207e694fcc7b',
+  balance: '1.00',
+  currency: 'IDR',
+  updated_at: '2026-10-19T00:00:00Z',
+}
+
+beforeEach(() => {
+  // Dashboard user memuat saldo & riwayat; route test tidak menguji isinya.
+  api.routes['/api/wallet/balance'] = () => json(200, { data: balance })
+  api.routes['/api/wallet/transactions'] = () =>
+    json(200, { data: [], meta: { next_cursor: null } })
+})
 
 /** Cookie refresh di browser masih sah untuk role ini (simulasi reload halaman). */
 function cookieSessionFor(role: Role) {
@@ -145,7 +159,7 @@ describe('sesi berakhir & logout', () => {
     api.routes['/api/auth/logout'] = () => new Response(null, { status: 204 })
     const { router, queryClient } = renderApp('/user')
     await screen.findByRole('heading', { name: 'Dashboard Pengguna' })
-    queryClient.setQueryData(['wallet', 'balance'], { balance: '1.00' })
+    await screen.findByText('Rp 1')
 
     await userEvent.click(screen.getByRole('button', { name: 'Keluar' }))
 
@@ -153,6 +167,7 @@ describe('sesi berakhir & logout', () => {
     expect(api.callsTo('/api/auth/logout')).toHaveLength(1)
     expect(getSession()).toBeNull()
     expect(queryClient.getQueryData(['wallet', 'balance'])).toBeUndefined()
+    expect(queryClient.getQueryCache().findAll({ queryKey: ['wallet'] })).toHaveLength(0)
     expect(router.state.location.state).toBeNull()
   })
 

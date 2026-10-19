@@ -39,8 +39,9 @@ CI (`.github/workflows/ci.yml`): lint → format check → test → typecheck + 
 src/
 ├── components/      # app-shell (layout ber-login), status-screens, page-header
 │   └── ui/          # komponen shadcn (tambah: npx shadcn@latest add <nama>)
-├── features/auth/   # logout, pemulihan sesi, useSession, role → halaman awal
-├── lib/             # api-client, auth (sesi + refresh), api-error, query-client
+├── features/auth/   # login/register (form + Zod), pemulihan sesi, useSession, role → halaman awal
+├── features/wallet/ # saldo, riwayat (infinite query + filter di URL), query key `walletKeys`
+├── lib/             # api-client, auth (sesi + refresh), api-error, query-client, money, datetime
 ├── routes/          # guards (RequireAuth, PublicOnly), halaman per role (lazy-load)
 ├── routes.tsx       # definisi route (React Router v7, data router)
 ├── test/            # setup Vitest + fake backend (fake-api.ts)

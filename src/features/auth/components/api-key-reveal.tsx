@@ -1,7 +1,7 @@
-import { CheckIcon, CopyIcon, KeyRoundIcon } from 'lucide-react'
+import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { toast } from 'sonner'
 
+import { CopyButton } from '@/components/copy-button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -22,7 +22,6 @@ export function ApiKeyReveal({
   continuing: boolean
   onContinue: () => void
 }) {
-  const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
   const checkboxId = useId()
 
@@ -36,16 +35,6 @@ export function ApiKeyReveal({
       window.removeEventListener('beforeunload', warn)
     }
   }, [saved])
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(registration.api_key)
-      setCopied(true)
-      toast.success('API key disalin')
-    } catch {
-      toast.error('Gagal menyalin, salin manual dari kotak di atas.')
-    }
-  }
 
   return (
     <FieldGroup>
@@ -66,17 +55,11 @@ export function ApiKeyReveal({
         >
           {registration.api_key}
         </code>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Salin API key"
-          onClick={() => {
-            void copy()
-          }}
-        >
-          {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-        </Button>
+        <CopyButton
+          value={registration.api_key}
+          label="Salin API key"
+          successMessage="API key disalin"
+        />
       </div>
 
       <Field orientation="horizontal">

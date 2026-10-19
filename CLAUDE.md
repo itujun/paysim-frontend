@@ -39,6 +39,13 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 6. **Error:** tampilkan berdasarkan `error.code`, bukan teks (`ApiError` di `lib/api-error.ts`). Input salah bisa `400 VALIDATION_ERROR` (aturan isi) **atau** `400 BAD_REQUEST` (JSON/tipe salah, mis. `to_wallet_id` bukan UUID) — validasi bentuk (UUID, format nominal) dengan Zod sebelum kirim. `429 RATE_LIMITED` → baca header `Retry-After` (detik), tampilkan hitung mundur, jangan retry otomatis sebelum waktunya. `503` → aman diulang. `502 PAYMENT_GATEWAY_ERROR` (Midtrans gagal) → tawarkan top-up simulasi bila tersedia.
 7. **Waktu:** filter tanggal dikirim RFC3339 **dengan offset** (`2026-10-01T00:00:00+07:00`, `to` eksklusif). Cursor pagination diperlakukan opaque; ganti filter = reset cursor.
 
+## Konvensi Data & Tampilan
+
+- Uang: `formatIDR` / `formatSignedIDR` (`lib/money.ts`) — memformat string desimal secara eksak (tanpa float). Tanggal: `formatDateTime`, filter hari lokal lewat `localDayRange` (`lib/datetime.ts`).
+- Query: definisi `queryOptions`/`infiniteQueryOptions` di `features/<fitur>/queries.ts` beserta key factory (`walletKeys`). Setelah mutasi saldo → `invalidateQueries({ queryKey: walletKeys.all })`.
+- Filter list disimpan di URL search params (bisa dibagikan, tombol back bekerja); nilai URL tidak valid diabaikan.
+- Wallet ID singkat: `shortWalletId` (4 awal + 8 akhir — awalan UUIDv7 = timestamp, mirip antar wallet).
+
 ## Konvensi Form
 
 - Skema Zod di `features/<fitur>/schemas.ts`, **cermin aturan backend** (sebut file Go sumbernya di komentar; panjang teks dihitung per code point seperti `utf8.RuneCountInString`).
