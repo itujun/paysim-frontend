@@ -37,10 +37,17 @@ CI (`.github/workflows/ci.yml`): lint → format check → test → typecheck + 
 
 ```
 src/
-├── components/ui/   # komponen shadcn (tambah: npx shadcn@latest add <nama>)
+├── components/      # app-shell (layout ber-login), status-screens, page-header
+│   └── ui/          # komponen shadcn (tambah: npx shadcn@latest add <nama>)
+├── features/auth/   # logout, pemulihan sesi, useSession, role → halaman awal
 ├── lib/             # api-client, auth (sesi + refresh), api-error, query-client
+├── routes/          # guards (RequireAuth, PublicOnly), halaman per role (lazy-load)
+├── routes.tsx       # definisi route (React Router v7, data router)
+├── test/            # setup Vitest + fake backend (fake-api.ts)
 ├── App.tsx
 └── main.tsx
 ```
+
+Routing: `/` → dashboard sesuai role atau `/login`; `/user/*`, `/merchant/*`, `/admin/*` dijaga `RequireAuth` (role lain → halaman "Akses ditolak"). Saat reload, sesi dipulihkan lewat `POST /api/auth/refresh` (cookie HttpOnly); server tidak terjangkau → tombol "Coba lagi", bukan diusir ke login. RBAC frontend hanya untuk UX — penegakan tetap di backend.
 
 Alias import `@/` → `src/`.

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -19,6 +20,10 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: env.DEV_API_PROXY_TARGET || 'http://localhost:8080' },
       },
+    },
+    test: {
+      // Default node; test komponen memilih jsdom lewat komentar `// @vitest-environment jsdom`.
+      setupFiles: ['./src/test/setup.ts'],
     },
   }
 })

@@ -15,13 +15,14 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 - Jalankan dev server: `npm run dev` (proxy `/api` → backend `localhost:8080`, ubah lewat `DEV_API_PROXY_TARGET`)
 - Cek tipe & build: `npm run build` (typecheck saja: `npm run typecheck`)
 - Linter: `npm run lint` (gagal bila ada warning) · Format: `npm run format` / `npm run format:check`
-- Test: `npm test` (Vitest, `*.test.ts` di samping file yang diuji)
+- Test: `npm test` (Vitest, `*.test.ts(x)` di samping file yang diuji; test komponen pakai `// @vitest-environment jsdom` + `setupFakeApi()` dari `src/test/fake-api.ts`)
 - Tambah komponen shadcn: `npx shadcn@latest add <nama>`
 
 ## Struktur Folder & Arsitektur
 
 - `src/routes/`: Halaman spesifik per role (`user/`, `merchant/`, `admin/`).
-- `src/routes.tsx`: Konfigurasi routing utama beserta route guard berbasis role (RBAC).
+- `src/routes.tsx`: Konfigurasi routing (React Router v7, halaman di-lazy-load lewat `page()`), area role lewat `roleArea()`; guard di `src/routes/guards.tsx` (`RequireAuth`, `PublicOnly` — satu-satunya tempat redirect pasca-login, `HomeRedirect`). Route baru per role: tambah ke `roleArea(...)` + item `nav`.
+- `src/features/auth/`: `useSession()` (store sesi), `useSessionRestore()` (pemulihan sesi saat muat), `logout()`, `roleHome`.
 - `src/features/`: Modul fitur terisolasi (`wallet/`, `payment/`, `refund/`), masing-masing berisi `{api.ts, types.ts, components/}`.
 - `src/components/`: Komponen UI reusable (`shadcn/ui`).
 - `src/lib/auth.ts`: Manajemen token dan alur rotasi refresh-token.
