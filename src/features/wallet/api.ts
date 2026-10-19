@@ -3,10 +3,12 @@ import type {
   CreatedTopup,
   Topup,
   TransactionFilters,
+  TransferResult,
   WalletTransaction,
 } from '@/features/wallet/types'
 import { apiGet, apiList, apiMutate, apiPost } from '@/lib/api-client'
 import type { ListResult, MutationResult } from '@/lib/api-client'
+import type { Money } from '@/lib/money'
 
 export const HISTORY_PAGE_SIZE = 20
 
@@ -46,4 +48,12 @@ export function simulateTopup(
 
 export function getTopup(id: string, signal?: AbortSignal): Promise<Topup> {
   return apiGet<Topup>(`/api/wallet/topups/${encodeURIComponent(id)}`, { signal })
+}
+
+/** Transfer P2P ke wallet ID: wajib Idempotency-Key (retry dengan key sama tidak mendebit dua kali). */
+export function transfer(
+  input: { to_wallet_id: string; amount: Money },
+  idempotencyKey: string,
+): Promise<MutationResult<TransferResult>> {
+  return apiMutate<TransferResult>('/api/wallet/transfer', input, idempotencyKey)
 }

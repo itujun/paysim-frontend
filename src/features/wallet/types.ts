@@ -58,3 +58,13 @@ export interface Topup {
   settled_at: string | null
   currency: 'IDR'
 }
+
+/** `POST /api/wallet/transfer` — `balance_after` = saldo pengirim (saldo penerima tidak dikirim). */
+export interface TransferResult {
+  reference_id: string
+  from_wallet_id: string
+  to_wallet_id: string
+  amount: Money
+  balance_after: Money
+  currency: 'IDR'
+}

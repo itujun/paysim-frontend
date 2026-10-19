@@ -83,6 +83,7 @@ export function TopupForm() {
       void navigate(`/user/topups/${data.topup_id}`)
     },
     onError: (err) => {
+      idempotency.settle(err)
       // Route hilang = flag dimatikan setelah halaman dimuat → muat ulang sinyal fitur.
       if (isApiError(err, ErrorCode.NotFound)) {
         void queryClient.invalidateQueries({ queryKey: configKeys.all })

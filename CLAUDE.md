@@ -62,9 +62,9 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 3. **Idempotency-Key** (wajib, tanpa header → `400`) pada mutasi uang: transfer P2P, top-up simulasi, create payment request, dan create refund.
    - Buat `crypto.randomUUID()` saat user menekan tombol (satu aksi = satu key), simpan di state form, pakai ulang key yang sama untuk retry (termasuk setelah `409`, `429`, `503`, atau jaringan putus).
    - Key baru hanya untuk aksi baru: setelah sukses, atau saat user mengubah nominal/tujuan (key lama + payload beda = `422 IDEMPOTENCY_KEY_REUSED`).
-   - Pakai hook `useIdempotencyKey()` (`src/hooks/use-idempotency-key.ts`): panggil `keyFor(payload)` di dalam `mutationFn` (key sama selama payload sama), `reset()` setelah sukses.
+   - Pakai hook `useIdempotencyKey()` (`src/hooks/use-idempotency-key.ts`): panggil `keyFor(payload)` di dalam `mutationFn` (key sama selama payload sama), `reset()` setelah sukses, `settle(err)` di `onError` — key dibuang hanya untuk hasil final (`isFinalOutcome`: 4xx selain 409/429), dipertahankan untuk 409/429/5xx/jaringan.
    - `409 IDEMPOTENCY_IN_PROGRESS` sudah diulang otomatis oleh `apiMutate` (3× jeda 1 dtk, key sama). Header `Idempotent-Replayed: true` = hasil lama, jangan tampilkan notifikasi sukses ganda.
-4. **Transfer** memakai wallet ID tujuan (ditampilkan di dashboard penerima untuk disalin), bukan email.
+4. **Transfer** memakai wallet ID tujuan (ditampilkan di dashboard penerima untuk disalin), bukan email. Alur `TransferForm`: isi → konfirmasi (isian dikunci, belum ada request) → kirim → ringkasan (`reference_id`, `balance_after`). Nominal gaya Indonesia (`25.000,50`, koma = sen) → `"25000.50"`. Wallet sendiri ditolak tanpa request. Hasil final → kembali ke form (error bisnis ke field), hasil belum pasti → tetap di konfirmasi ("Kirim" lagi = key sama).
 
 ## Aturan Efisiensi Token (Instruksi Respons Claude)
 

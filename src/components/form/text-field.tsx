@@ -7,6 +7,7 @@ import type { Control, FieldValues, Path } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 type InputProps = Omit<
   ComponentProps<'input'>,
@@ -27,6 +28,7 @@ export function TextField<T extends FieldValues>({
   label,
   description,
   type,
+  className,
   ...inputProps
 }: TextFieldProps<T>) {
   const id = useId()
@@ -49,7 +51,7 @@ export function TextField<T extends FieldValues>({
               type={isPassword && reveal ? 'text' : type}
               aria-invalid={fieldState.invalid}
               aria-describedby={description !== undefined ? descriptionId : undefined}
-              className={isPassword ? 'pr-10' : undefined}
+              className={cn(className, isPassword && 'pr-10')}
             />
             {isPassword && (
               <Button

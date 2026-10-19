@@ -1,4 +1,4 @@
-import { FlaskConicalIcon, PlusIcon } from 'lucide-react'
+import { FlaskConicalIcon, PlusIcon, SendIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/page-header'
@@ -19,15 +19,18 @@ export default function DashboardPage() {
         description={session ? `Halo, ${session.user.email}` : undefined}
       />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-        <BalanceCard actions={<TopupActions />} />
+        <BalanceCard actions={<WalletActions />} />
         <TransactionHistory />
       </div>
     </>
   )
 }
 
-/** Dua jalur top-up: Midtrans (utama) + simulasi instan (cadangan demo, hanya bila aktif di backend). */
-function TopupActions() {
+/**
+ * Top-up dua jalur — Midtrans (utama) + simulasi instan (cadangan demo, hanya bila aktif di
+ * backend) — dan transfer.
+ */
+function WalletActions() {
   const simulated = useSimulatedTopupEnabled()
   return (
     <div className="flex flex-wrap gap-2">
@@ -45,6 +48,12 @@ function TopupActions() {
           </Link>
         </Button>
       )}
+      <Button asChild variant="secondary" className="flex-1">
+        <Link to="/user/transfer">
+          <SendIcon aria-hidden />
+          Transfer
+        </Link>
+      </Button>
     </div>
   )
 }

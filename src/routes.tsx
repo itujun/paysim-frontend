@@ -16,6 +16,7 @@ const nav = {
   user: [
     { to: '/user', label: 'Dashboard', end: true },
     { to: '/user/topup', label: 'Top-up' },
+    { to: '/user/transfer', label: 'Transfer' },
   ],
   merchant: [{ to: '/merchant', label: 'Dashboard', end: true }],
   admin: [{ to: '/admin', label: 'Dashboard', end: true }],
@@ -46,6 +47,7 @@ export const routes: RouteObject[] = [
       roleArea('user', [
         { index: true, lazy: page(() => import('@/routes/user/dashboard')) },
         { path: 'topup', lazy: page(() => import('@/routes/user/topup')) },
+        { path: 'transfer', lazy: page(() => import('@/routes/user/transfer')) },
         // Statis menang atas `:id`: tujuan kembali dari halaman Midtrans.
         { path: 'topups/finish', lazy: page(() => import('@/routes/user/topup-finish')) },
         { path: 'topups/:id', lazy: page(() => import('@/routes/user/topup-status')) },

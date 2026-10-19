@@ -256,6 +256,24 @@ describe('top-up simulasi', () => {
     )
   })
 
+  it('hasil final (422) → coba lagi dengan nominal sama memakai key baru', async () => {
+    const outcomes = [
+      () => apiErr(422, ErrorCode.BalanceLimitExceeded),
+      () => json(201, { data: topup({ status: 'success', source: 'simulated' }) }),
+    ]
+    api.routes['/api/wallet/topup/simulated'] = () => outcomes.shift()!()
+    renderApp('/user/topup?via=simulasi')
+    await typeAmount('50000')
+    await userEvent.click(await screen.findByRole('button', { name: 'Top-up Simulasi Instan' }))
+    await screen.findByText(ErrorCode.BalanceLimitExceeded)
+    await userEvent.click(screen.getByRole('button', { name: 'Top-up Simulasi Instan' }))
+    await waitFor(() => {
+      expect(keys('/api/wallet/topup/simulated')).toHaveLength(2)
+    })
+    const [first, second] = keys('/api/wallet/topup/simulated')
+    expect(second).not.toBe(first)
+  })
+
   it('sukses → saldo diambil ulang dari server', async () => {
     api.routes['/api/wallet/topup/simulated'] = () =>
       json(201, { data: topup({ status: 'success', source: 'simulated' }) })
