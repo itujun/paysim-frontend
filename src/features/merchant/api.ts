@@ -1,5 +1,10 @@
 import type { CreatePaymentValues } from '@/features/merchant/schemas'
-import type { CreatedPayment, MerchantPayment, MerchantProfile } from '@/features/merchant/types'
+import type {
+  CreatedPayment,
+  MerchantPayment,
+  MerchantProfile,
+  Refund,
+} from '@/features/merchant/types'
 import { apiGet, apiList, apiMutate, apiPost } from '@/lib/api-client'
 import type { ListResult, MutationResult } from '@/lib/api-client'
 
@@ -37,6 +42,22 @@ export function createPayment(
       ...(v.callbackUrl !== '' && { callback_url: v.callbackUrl }),
       expires_in: Number(v.expiresIn),
     },
+    idempotencyKey,
+  )
+}
+
+/**
+ * Refund penuh (sinkron). 201 = refund tercatat — cek `status`: `failed` + `failure_code` adalah
+ * hasil, bukan error. Prasyarat gagal → ApiError (404/409/422).
+ */
+export function refundPayment(
+  paymentId: string,
+  reason: string,
+  idempotencyKey: string,
+): Promise<MutationResult<Refund>> {
+  return apiMutate<Refund>(
+    `/api/merchant/payments/${encodeURIComponent(paymentId)}/refund`,
+    reason === '' ? {} : { reason },
     idempotencyKey,
   )
 }

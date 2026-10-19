@@ -268,3 +268,138 @@ describe('buat payment request', () => {
     expect(posts()).toHaveLength(0)
   })
 })
+
+describe('refund invoice', () => {
+  const paidItem = payment({
+    payment_id: 'p-paid',
+    status: 'paid',
+    paid_at: '2026-10-20T04:00:00Z',
+  })
+  const REFUND = '/api/merchant/payments/p-paid/refund'
+  const refund = (over: Partial<Record<string, unknown>> = {}) => ({
+    refund_id: 'r1',
+    payment_id: 'p-paid',
+    amount: '25000.50',
+    currency: 'IDR',
+    status: 'succeeded',
+    failure_code: null,
+    reason: null,
+    reference_id: 'ref',
+    processed_at: '2026-10-20T05:00:00Z',
+    ...over,
+  })
+  const refundKeys = () => api.callsTo(REFUND).map((r) => r.headers.get('Idempotency-Key'))
+
+  beforeEach(() => {
+    vi.spyOn(toast, 'success')
+    api.routes['/api/merchant/payments'] = () =>
+      json(200, {
+        data: [payment({ payment_id: 'p-pending' }), paidItem],
+        meta: { next_cursor: null },
+      })
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  async function openRefund() {
+    const list = await screen.findByRole('list', { name: 'Daftar invoice' })
+    const [pending, paid] = within(list).getAllByRole('listitem')
+    expect(within(pending!).queryByRole('button', { name: 'Refund' })).not.toBeInTheDocument()
+    await userEvent.click(within(paid!).getByRole('button', { name: 'Refund' }))
+    return paid!
+  }
+
+  it('konfirmasi + alasan → POST dengan Idempotency-Key → toast, saldo & daftar diambil ulang', async () => {
+    api.routes[REFUND] = () => json(201, { data: refund({ reason: 'Rusak' }) })
+    renderApp('/merchant')
+    const item = await openRefund()
+    expect(api.callsTo(REFUND)).toHaveLength(0)
+    const profileCalls = () => api.callsTo('/api/merchant/profile').length
+    const before = profileCalls()
+
+    await userEvent.type(within(item).getByLabelText('Alasan (opsional)'), '  Rusak ')
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(
+        expect.stringMatching(/^Refund Rp\s25\.000,50 berhasil$/),
+      )
+    })
+    expect(await api.callsTo(REFUND)[0]!.clone().json()).toEqual({ reason: 'Rusak' })
+    expect(refundKeys()[0]).toMatch(/^[0-9a-f-]{36}$/)
+    await waitFor(() => {
+      expect(profileCalls()).toBeGreaterThan(before)
+    })
+  })
+
+  it('503 → pesan, kirim ulang memakai key sama (tidak me-refund dua kali)', async () => {
+    const outcomes = [() => apiErr(503, ErrorCode.Unavailable), () => json(201, { data: refund() })]
+    api.routes[REFUND] = () => outcomes.shift()!()
+    renderApp('/merchant')
+    const item = await openRefund()
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+    expect(await within(item).findByText(/Server sedang sibuk/)).toBeInTheDocument()
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalled()
+    })
+    const [a, b] = refundKeys()
+    expect(b).toBe(a)
+  })
+
+  it('Batal → tanpa request', async () => {
+    renderApp('/merchant')
+    const item = await openRefund()
+    await userEvent.click(within(item).getByRole('button', { name: 'Batal' }))
+    expect(within(item).getByRole('button', { name: 'Refund' })).toBeInTheDocument()
+    expect(api.callsTo(REFUND)).toHaveLength(0)
+  })
+
+  it('201 status failed → alasan gagal ditampilkan (bukan error), coba lagi = key baru', async () => {
+    const outcomes = [
+      () =>
+        json(201, {
+          data: refund({ status: 'failed', failure_code: 'insufficient_merchant_balance' }),
+        }),
+      () => json(201, { data: refund() }),
+    ]
+    api.routes[REFUND] = () => outcomes.shift()!()
+    renderApp('/merchant')
+    const item = await openRefund()
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+    expect(await within(item).findByText(/Saldo merchant tidak cukup/)).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(await api.callsTo(REFUND)[0]!.clone().json()).toEqual({}) // alasan kosong tidak dikirim
+
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalled()
+    })
+    const [a, b] = refundKeys()
+    expect(b).not.toBe(a) // refund gagal tercatat = aksi selesai; percobaan berikutnya aksi baru
+  })
+
+  it('429 → hitung mundur, tombol refund ditahan', async () => {
+    const outcomes = [() => apiErr(429, ErrorCode.RateLimited, { 'Retry-After': '30' })]
+    api.routes[REFUND] = () => outcomes.shift()?.() ?? apiErr(409, ErrorCode.PaymentAlreadyRefunded)
+    renderApp('/merchant')
+    const item = await openRefund()
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+    expect(await within(item).findByText(/Coba lagi dalam 30 detik/)).toBeInTheDocument()
+    expect(within(item).getByRole('button', { name: /^Refund Rp/ })).toBeDisabled()
+  })
+
+  it('409 → pesan sudah di-refund & daftar diambil ulang', async () => {
+    api.routes[REFUND] = () => apiErr(409, ErrorCode.PaymentAlreadyRefunded)
+    renderApp('/merchant')
+    const item = await openRefund()
+    const listCalls = () => api.callsTo('/api/merchant/payments').length
+    const before = listCalls()
+    await userEvent.click(within(item).getByRole('button', { name: /^Refund Rp/ }))
+    expect(await within(item).findByText('Invoice ini sudah di-refund.')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(listCalls()).toBeGreaterThan(before)
+    })
+  })
+})

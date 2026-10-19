@@ -32,6 +32,21 @@ export interface MerchantPayment {
   webhook: { event_type: WebhookEventType; status: WebhookStatus; attempt_count: number } | null
 }
 
+export type RefundFailureCode = 'insufficient_merchant_balance' | 'wallet_balance_limit'
+
+/** `POST /api/merchant/payments/:id/refund` — 201 untuk setiap refund yang TERCATAT (bisa failed). */
+export interface Refund {
+  refund_id: string
+  payment_id: string
+  amount: Money
+  currency: 'IDR'
+  status: 'succeeded' | 'failed'
+  failure_code: RefundFailureCode | null
+  reason: string | null
+  reference_id: string
+  processed_at: string
+}
+
 /** `POST /api/merchant/payments` — 201. */
 export interface CreatedPayment {
   payment_id: string

@@ -3,6 +3,7 @@ import { useSession } from '@/features/auth/use-session'
 import { CreatePaymentCard } from '@/features/merchant/components/create-payment-form'
 import { MerchantProfileCard } from '@/features/merchant/components/merchant-profile-card'
 import { PaymentList } from '@/features/merchant/components/payment-list'
+import { RefundAction } from '@/features/merchant/components/refund-action'
 
 export default function DashboardPage() {
   const session = useSession()
@@ -18,7 +19,7 @@ export default function DashboardPage() {
           <MerchantProfileCard />
           <CreatePaymentCard />
         </div>
-        <PaymentList />
+        <PaymentList actions={(p) => <RefundAction payment={p} />} />
       </div>
     </>
   )

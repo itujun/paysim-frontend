@@ -75,37 +75,38 @@ export function PaymentList({ actions }: { actions?: (p: MerchantPayment) => Rea
           <ul className="divide-y" aria-label="Daftar invoice">
             {data.pages.flatMap((page) =>
               page.data.map((p) => (
-                <li
-                  key={p.payment_id}
-                  className="flex flex-wrap items-start justify-between gap-3 py-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium tabular-nums">{formatIDR(p.amount)}</span>
-                      <Badge variant={statusBadge[p.status].variant}>
-                        {statusBadge[p.status].label}
-                      </Badge>
-                      {p.webhook !== null && (
-                        <Badge variant={p.webhook.status === 'failed' ? 'destructive' : 'outline'}>
-                          {p.webhook.event_type} · {webhookLabel[p.webhook.status]}
-                          {p.webhook.attempt_count > 1 && ` (${p.webhook.attempt_count}×)`}
+                <li key={p.payment_id} className="space-y-2 py-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium tabular-nums">{formatIDR(p.amount)}</span>
+                        <Badge variant={statusBadge[p.status].variant}>
+                          {statusBadge[p.status].label}
                         </Badge>
+                        {p.webhook !== null && (
+                          <Badge
+                            variant={p.webhook.status === 'failed' ? 'destructive' : 'outline'}
+                          >
+                            {p.webhook.event_type} · {webhookLabel[p.webhook.status]}
+                            {p.webhook.attempt_count > 1 && ` (${p.webhook.attempt_count}×)`}
+                          </Badge>
+                        )}
+                      </p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {p.description ?? 'Tanpa deskripsi'} · {formatDateTime(p.created_at)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {p.checkout_url !== null && p.status === 'pending' && (
+                        <CopyButton
+                          value={p.checkout_url}
+                          label="Salin tautan bayar"
+                          successMessage="Tautan bayar disalin"
+                        />
                       )}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {p.description ?? 'Tanpa deskripsi'} · {formatDateTime(p.created_at)}
-                    </p>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {p.checkout_url !== null && p.status === 'pending' && (
-                      <CopyButton
-                        value={p.checkout_url}
-                        label="Salin tautan bayar"
-                        successMessage="Tautan bayar disalin"
-                      />
-                    )}
-                    {actions?.(p)}
-                  </div>
+                  {actions?.(p)}
                 </li>
               )),
             )}
