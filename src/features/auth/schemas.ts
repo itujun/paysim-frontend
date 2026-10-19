@@ -10,7 +10,7 @@ export const MAX_CALLBACK_URL_LEN = 2048
 
 // Sengaja per code point (bukan grapheme): harus sama dengan hitungan rune di backend Go.
 // eslint-disable-next-line @typescript-eslint/no-misused-spread
-const runeCount = (s: string) => [...s].length
+export const runeCount = (s: string) => [...s].length
 
 /** Dinormalisasi seperti `domain.NormalizeEmail` (trim + lowercase). */
 const emailSchema = z
@@ -32,7 +32,7 @@ const newPasswordSchema = z
   .refine((s) => /\p{L}/u.test(s) && /\p{Nd}/u.test(s), 'Password harus mengandung huruf dan angka')
 
 /** URL absolut http/https dengan host, tanpa user:password (di production backend mewajibkan https). */
-function isHttpUrl(raw: string): boolean {
+export function isHttpUrl(raw: string): boolean {
   try {
     const u = new URL(raw)
     return (

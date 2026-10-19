@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { toast } from 'sonner'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MerchantPayment, MerchantProfile } from '@/features/merchant/types'
 import { ErrorCode } from '@/lib/api-error'
@@ -155,5 +156,115 @@ describe('daftar invoice', () => {
     api.routes['/api/merchant/payments'] = () => apiErr(500, ErrorCode.Internal)
     renderApp('/merchant')
     expect(await screen.findByText('Daftar invoice gagal dimuat')).toBeInTheDocument()
+  })
+})
+
+describe('buat payment request', () => {
+  const created = {
+    payment_id: 'p-new',
+    merchant_id: 'm1',
+    amount: '25000.50',
+    currency: 'IDR',
+    description: 'Order #42',
+    callback_url: 'https://toko.test/hook',
+    status: 'pending',
+    expires_at: '2026-10-21T03:00:00Z',
+    created_at: '2026-10-20T03:00:00Z',
+    checkout_url: 'https://paysim.test/pay/p-new',
+  }
+  const keys = () =>
+    api
+      .callsTo('/api/merchant/payments')
+      .filter((r) => r.method === 'POST')
+      .map((r) => r.headers.get('Idempotency-Key'))
+  const posts = () => api.callsTo('/api/merchant/payments').filter((r) => r.method === 'POST')
+
+  beforeEach(() => {
+    vi.spyOn(toast, 'success')
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  async function fillAndSubmit(amount = '25.000,50') {
+    const input = await screen.findByLabelText('Nominal (Rp)')
+    await userEvent.clear(input)
+    await userEvent.type(input, amount)
+    await userEvent.type(screen.getByLabelText('Deskripsi (opsional)'), 'Order #42')
+    await userEvent.click(screen.getByRole('radio', { name: '1 jam' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Buat invoice' }))
+  }
+
+  it('kirim body ternormalisasi + Idempotency-Key → tautan bayar tampil, daftar diambil ulang', async () => {
+    const getPayments = api.routes['/api/merchant/payments']!
+    api.routes['/api/merchant/payments'] = (req) =>
+      req.method === 'POST' ? json(201, { data: created }) : getPayments(req)
+    renderApp('/merchant')
+    await screen.findByText('Belum ada invoice')
+    const listCalls = () =>
+      api.callsTo('/api/merchant/payments').filter((r) => r.method === 'GET').length
+    const before = listCalls()
+
+    await fillAndSubmit()
+
+    expect(await screen.findByLabelText('Tautan bayar')).toHaveTextContent(
+      'https://paysim.test/pay/p-new',
+    )
+    expect(await posts()[0]!.clone().json()).toEqual({
+      amount: '25000.50',
+      description: 'Order #42',
+      expires_in: 3600,
+    })
+    expect(keys()[0]).toMatch(/^[0-9a-f-]{36}$/)
+    expect(toast.success).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Nominal (Rp)')).toHaveValue('') // form dikosongkan untuk invoice berikutnya
+    await waitFor(() => {
+      expect(listCalls()).toBeGreaterThan(before)
+    })
+  })
+
+  it('error validasi server → di field; 503 → key sama saat dikirim ulang', async () => {
+    const getPayments = api.routes['/api/merchant/payments']!
+    const outcomes = [
+      () =>
+        json(400, { error: { code: ErrorCode.Validation, message: 'callback_url: wajib https' } }),
+      () => apiErr(503, ErrorCode.Unavailable),
+      () => json(201, { data: created }),
+    ]
+    api.routes['/api/merchant/payments'] = (req) =>
+      req.method === 'POST' ? outcomes.shift()!() : getPayments(req)
+    renderApp('/merchant')
+    await fillAndSubmit()
+    expect(await screen.findByText('Wajib https')).toBeInTheDocument()
+    // Error server menempel di field yang tepat, bukan alert umum.
+    expect(screen.getByLabelText('Callback URL khusus (opsional)')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Buat invoice' })) // 503
+    expect(await screen.findByText(/Server sedang sibuk/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Buat invoice' }))
+    await screen.findByLabelText('Tautan bayar')
+    const [a, b, c] = keys()
+    expect(b).not.toBe(a) // 400 = hasil final → key baru
+    expect(c).toBe(b) // 503 = belum pasti → key sama
+  })
+
+  it('field opsional kosong tidak dikirim (callback default merchant, tanpa deskripsi)', async () => {
+    const getPayments = api.routes['/api/merchant/payments']!
+    api.routes['/api/merchant/payments'] = (req) =>
+      req.method === 'POST' ? json(201, { data: created }) : getPayments(req)
+    renderApp('/merchant')
+    await userEvent.type(await screen.findByLabelText('Nominal (Rp)'), '1000')
+    await userEvent.click(screen.getByRole('button', { name: 'Buat invoice' }))
+    await screen.findByLabelText('Tautan bayar')
+    expect(await posts()[0]!.clone().json()).toEqual({ amount: '1000.00', expires_in: 86400 })
+  })
+
+  it('Zod menolak sebelum request', async () => {
+    renderApp('/merchant')
+    await fillAndSubmit('0')
+    expect(await screen.findByText(/lebih dari 0/)).toBeInTheDocument()
+    expect(posts()).toHaveLength(0)
   })
 })

@@ -1,5 +1,6 @@
 import { PageHeader } from '@/components/page-header'
 import { useSession } from '@/features/auth/use-session'
+import { CreatePaymentCard } from '@/features/merchant/components/create-payment-form'
 import { MerchantProfileCard } from '@/features/merchant/components/merchant-profile-card'
 import { PaymentList } from '@/features/merchant/components/payment-list'
 
@@ -13,7 +14,10 @@ export default function DashboardPage() {
         description={session ? `Halo, ${session.user.email}` : undefined}
       />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-        <MerchantProfileCard />
+        <div className="space-y-8">
+          <MerchantProfileCard />
+          <CreatePaymentCard />
+        </div>
         <PaymentList />
       </div>
     </>

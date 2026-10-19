@@ -31,3 +31,18 @@ export interface MerchantPayment {
   /** Event webhook terbaru invoice ini; null = belum ada (belum dibayar). */
   webhook: { event_type: WebhookEventType; status: WebhookStatus; attempt_count: number } | null
 }
+
+/** `POST /api/merchant/payments` — 201. */
+export interface CreatedPayment {
+  payment_id: string
+  merchant_id: string
+  amount: Money
+  currency: 'IDR'
+  description: string | null
+  callback_url: string
+  status: 'pending'
+  expires_at: string
+  created_at: string
+  /** null bila PUBLIC_APP_URL backend kosong. */
+  checkout_url: string | null
+}
