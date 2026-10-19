@@ -1,15 +1,27 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
-import { PageHeader } from '@/components/page-header'
+import { AuthCard } from '@/features/auth/components/auth-card'
+import { LoginForm } from '@/features/auth/components/login-form'
+import type { LoginRedirectState } from '@/routes/guards'
 
-// Form login dibangun di T3.2. PublicOnly sudah menangani redirect setelah sesi tersimpan.
+// Setelah login sukses, guard `PublicOnly` yang mengalihkan (halaman asal atau dashboard role).
 export default function LoginPage() {
+  const state = useLocation().state as LoginRedirectState | null
+
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center px-4">
-      <PageHeader title="Masuk ke PaySim" description="Form login segera hadir." />
-      <Link to="/register" className="text-sm underline underline-offset-4">
-        Belum punya akun? Daftar
-      </Link>
-    </main>
+    <AuthCard
+      title="Masuk ke PaySim"
+      description="Masuk sebagai pengguna, merchant, atau admin."
+      footer={
+        <>
+          Belum punya akun?{' '}
+          <Link to="/register" className="font-medium text-foreground underline underline-offset-4">
+            Daftar
+          </Link>
+        </>
+      }
+    >
+      <LoginForm defaultEmail={state?.email} />
+    </AuthCard>
   )
 }

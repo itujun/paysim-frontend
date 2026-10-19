@@ -39,6 +39,12 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 6. **Error:** tampilkan berdasarkan `error.code`, bukan teks (`ApiError` di `lib/api-error.ts`). Input salah bisa `400 VALIDATION_ERROR` (aturan isi) **atau** `400 BAD_REQUEST` (JSON/tipe salah, mis. `to_wallet_id` bukan UUID) — validasi bentuk (UUID, format nominal) dengan Zod sebelum kirim. `429 RATE_LIMITED` → baca header `Retry-After` (detik), tampilkan hitung mundur, jangan retry otomatis sebelum waktunya. `503` → aman diulang. `502 PAYMENT_GATEWAY_ERROR` (Midtrans gagal) → tawarkan top-up simulasi bila tersedia.
 7. **Waktu:** filter tanggal dikirim RFC3339 **dengan offset** (`2026-10-01T00:00:00+07:00`, `to` eksklusif). Cursor pagination diperlakukan opaque; ganti filter = reset cursor.
 
+## Konvensi Form
+
+- Skema Zod di `features/<fitur>/schemas.ts`, **cermin aturan backend** (sebut file Go sumbernya di komentar; panjang teks dihitung per code point seperti `utf8.RuneCountInString`).
+- `react-hook-form` + `zodResolver` (`@hookform/resolvers` v5 — v6 bentrok peer `effect`), field lewat `TextField` (`components/form/text-field.tsx`), submit lewat `useMutation`.
+- Error server lewat `useServerErrors(form, fieldMap)`: `VALIDATION_ERROR` (`"field: pesan"`) & `EMAIL_ALREADY_EXISTS` → field terkait, `429` → hitung mundur + submit ditahan, sisanya → `FormAlert`.
+
 ## Aturan Implementasi Fitur
 
 1. **Top-Up Dua Jalur:** jalur utama Midtrans Sandbox via **redirect** ke `redirect_url` (bukan Snap.js popup); saldo baru berubah setelah webhook, jadi halaman hasil memantau `GET /api/wallet/topups/:id` (`refetchInterval`, berhenti saat status bukan `pending`). Jalur cadangan berlabel jelas "Top-up Simulasi Instan" / "Mode Simulasi (demo)" — tombol hanya tampil bila `GET /api/config` → `features.simulated_topup === true`; tetap tangani `404` sebagai pertahanan kedua.

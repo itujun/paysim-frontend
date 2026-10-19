@@ -1,7 +1,38 @@
+import type {
+  LoginValues,
+  RegisterMerchantValues,
+  RegisterUserValues,
+} from '@/features/auth/schemas'
 import { authPost } from '@/lib/api-client'
 import { ApiError } from '@/lib/api-error'
-import { clearSession, getSession, refreshSession } from '@/lib/auth'
-import type { Session } from '@/lib/auth'
+import { applySessionResponse, clearSession, getSession, refreshSession } from '@/lib/auth'
+import type { Session, SessionResponse, User } from '@/lib/auth'
+
+export interface MerchantRegistration {
+  user: User
+  merchant: { id: string; business_name: string; callback_url: string; balance: string }
+  /** Plaintext, hanya muncul sekali di respons register (server menyimpan hash-nya). */
+  api_key: string
+}
+
+/** Login → sesi tersimpan; redirect ditangani guard `PublicOnly`. */
+export async function login({ email, password }: LoginValues): Promise<Session> {
+  const body = await authPost<SessionResponse>('/api/auth/login', { email, password })
+  return applySessionResponse(body)
+}
+
+export function registerUser({ email, password }: RegisterUserValues): Promise<User> {
+  return authPost<User>('/api/auth/register', { email, password })
+}
+
+export function registerMerchant(v: RegisterMerchantValues): Promise<MerchantRegistration> {
+  return authPost<MerchantRegistration>('/api/auth/register/merchant', {
+    email: v.email,
+    password: v.password,
+    business_name: v.businessName,
+    callback_url: v.callbackUrl,
+  })
+}
 
 /**
  * Pulihkan sesi saat aplikasi dimuat (reload/tab baru): access token hanya di memori,

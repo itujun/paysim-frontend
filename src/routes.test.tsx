@@ -1,36 +1,16 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-// RouterProvider dari 'react-router' (bukan 'react-router/dom'): di Vitest keduanya ter-resolve ke salinan
-// modul berbeda sehingga konteks router tidak terbaca.
-import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { Toaster } from '@/components/ui/sonner'
-import { bindSessionToCache } from '@/features/auth/session-cache'
 import { ErrorCode } from '@/lib/api-error'
 import { applySessionResponse, clearSession, getSession } from '@/lib/auth'
 import type { Role } from '@/lib/auth'
-import { createQueryClient } from '@/lib/query-client'
-import { routes } from '@/routes'
 import type { LoginRedirectState } from '@/routes/guards'
 import { apiErr, json, sessionBody, setupFakeApi } from '@/test/fake-api'
+import { renderApp } from '@/test/render-app'
 
 const api = setupFakeApi()
-
-function renderApp(path: string, state?: unknown) {
-  const queryClient = createQueryClient()
-  const unbind = bindSessionToCache(queryClient)
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: path, state }] })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-      <Toaster />
-    </QueryClientProvider>,
-  )
-  return { router, queryClient, unbind }
-}
 
 /** Cookie refresh di browser masih sah untuk role ini (simulasi reload halaman). */
 function cookieSessionFor(role: Role) {

@@ -12,6 +12,8 @@ import type { Role } from '@/lib/auth'
 /** State navigasi ke /login: halaman asal untuk dikembalikan setelah login. */
 export interface LoginRedirectState {
   from?: Pick<Location, 'pathname' | 'search' | 'hash'>
+  /** Prefill email (mis. setelah register, saat login otomatis gagal). */
+  email?: string
 }
 
 /** Halaman yang wajib login dengan salah satu role. */
