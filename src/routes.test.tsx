@@ -7,7 +7,7 @@ import { ErrorCode } from '@/lib/api-error'
 import { applySessionResponse, clearSession, getSession } from '@/lib/auth'
 import type { Role } from '@/lib/auth'
 import type { LoginRedirectState } from '@/routes/guards'
-import { apiErr, json, sessionBody, setupFakeApi } from '@/test/fake-api'
+import { apiErr, json, sessionBody, setupFakeApi, stubMerchantDashboard } from '@/test/fake-api'
 import { renderApp } from '@/test/render-app'
 
 const api = setupFakeApi()
@@ -25,6 +25,7 @@ beforeEach(() => {
   api.routes['/api/config'] = () => json(200, { data: { features: { simulated_topup: false } } })
   api.routes['/api/wallet/transactions'] = () =>
     json(200, { data: [], meta: { next_cursor: null } })
+  stubMerchantDashboard(api)
 })
 
 /** Cookie refresh di browser masih sah untuk role ini (simulasi reload halaman). */

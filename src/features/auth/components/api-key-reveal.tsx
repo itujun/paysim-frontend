@@ -1,7 +1,7 @@
 import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 
-import { CopyButton } from '@/components/copy-button'
+import { SecretValue } from '@/components/secret-value'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,8 +9,8 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import type { MerchantRegistration } from '@/features/auth/api'
 
 /**
- * API key merchant hanya ada di respons register (server menyimpan hash-nya) — tidak bisa
- * ditampilkan ulang. User wajib menyatakan sudah menyimpan sebelum lanjut; menutup/me-reload
+ * API key (server menyimpan hash-nya) dan webhook secret (tersimpan terenkripsi) hanya ada di
+ * respons register — tidak bisa ditampilkan ulang (secret bisa di-rotate di dashboard). User wajib menyatakan sudah menyimpan sebelum lanjut; menutup/me-reload
  * tab selama layar ini terbuka meminta konfirmasi browser.
  */
 export function ApiKeyReveal({
@@ -40,27 +40,20 @@ export function ApiKeyReveal({
     <FieldGroup>
       <Alert>
         <KeyRoundIcon aria-hidden />
-        <AlertTitle>Simpan API key sekarang</AlertTitle>
+        <AlertTitle>Simpan API key & webhook secret sekarang</AlertTitle>
         <AlertDescription>
-          API key untuk <strong>{registration.merchant.business_name}</strong> hanya ditampilkan
-          sekali. Gunakan hanya di server (backend) kamu — jangan taruh di kode frontend atau
-          aplikasi mobile.
+          Keduanya untuk <strong>{registration.merchant.business_name}</strong> dan hanya
+          ditampilkan sekali. Gunakan hanya di server (backend) kamu — jangan taruh di kode frontend
+          atau aplikasi mobile.
         </AlertDescription>
       </Alert>
 
-      <div className="flex items-center gap-2">
-        <code
-          aria-label="API key"
-          className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-sm break-all select-all"
-        >
-          {registration.api_key}
-        </code>
-        <CopyButton
-          value={registration.api_key}
-          label="Salin API key"
-          successMessage="API key disalin"
-        />
-      </div>
+      <SecretValue label="API key" value={registration.api_key} />
+      <SecretValue label="Webhook secret" value={registration.webhook_secret} />
+      <p className="text-xs text-muted-foreground">
+        Webhook secret dipakai server kamu untuk memverifikasi header <code>PaySim-Signature</code>.
+        Bisa dibuat ulang di dashboard bila bocor.
+      </p>
 
       <Field orientation="horizontal">
         <Checkbox
@@ -71,7 +64,7 @@ export function ApiKeyReveal({
           }}
         />
         <FieldLabel htmlFor={checkboxId} className="font-normal">
-          Saya sudah menyimpan API key ini di tempat aman
+          Saya sudah menyimpan API key dan webhook secret di tempat aman
         </FieldLabel>
       </Field>
 

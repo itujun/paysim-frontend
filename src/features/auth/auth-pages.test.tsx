@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ErrorCode } from '@/lib/api-error'
 import type { LoginRedirectState } from '@/routes/guards'
-import { apiErr, json, sessionBody, setupFakeApi } from '@/test/fake-api'
+import { apiErr, json, sessionBody, setupFakeApi, stubMerchantDashboard } from '@/test/fake-api'
 import { renderApp } from '@/test/render-app'
 
 const api = setupFakeApi()
@@ -13,6 +13,7 @@ const api = setupFakeApi()
 beforeEach(() => {
   // Belum ada sesi di cookie: halaman tamu langsung tampil.
   api.routes['/api/auth/refresh'] = () => apiErr(401, ErrorCode.TokenInvalid)
+  stubMerchantDashboard(api)
 })
 
 const user = () => userEvent.setup()
@@ -150,6 +151,7 @@ describe('register merchant', () => {
       balance: '0.00',
     },
     api_key: 'psk_sb_rahasia-sekali',
+    webhook_secret: 'whsec_rahasia-webhook',
   }
 
   async function submitMerchant() {
@@ -170,6 +172,7 @@ describe('register merchant', () => {
     await submitMerchant()
 
     expect(await screen.findByLabelText('API key')).toHaveTextContent('psk_sb_rahasia-sekali')
+    expect(screen.getByLabelText('Webhook secret')).toHaveTextContent('whsec_rahasia-webhook')
     expect(router.state.location.search).toBe('?as=merchant')
     expect(api.callsTo('/api/auth/login')).toHaveLength(0)
     const next = screen.getByRole('button', { name: 'Lanjut ke dashboard' })

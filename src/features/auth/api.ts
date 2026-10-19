@@ -13,6 +13,8 @@ export interface MerchantRegistration {
   merchant: { id: string; business_name: string; callback_url: string; balance: string }
   /** Plaintext, hanya muncul sekali di respons register (server menyimpan hash-nya). */
   api_key: string
+  /** Kunci HMAC verifikasi webhook (`PaySim-Signature`); sekali tampil, bisa di-rotate di dashboard. */
+  webhook_secret: string
 }
 
 /** Login → sesi tersimpan; redirect ditangani guard `PublicOnly`. */

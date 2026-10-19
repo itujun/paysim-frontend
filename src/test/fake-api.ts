@@ -50,6 +50,23 @@ export function sessionBody(
   }
 }
 
+/** Data dashboard merchant (profil & daftar invoice) untuk test yang tidak menguji isinya. */
+export function stubMerchantDashboard(api: FakeApi) {
+  api.routes['/api/merchant/profile'] = () =>
+    json(200, {
+      data: {
+        merchant_id: 'm1',
+        business_name: 'Toko',
+        callback_url: 'https://toko.test/hook',
+        balance: '0.00',
+        currency: 'IDR',
+        webhook_secret_configured: true,
+        updated_at: '2026-10-20T00:00:00Z',
+      },
+    })
+  api.routes['/api/merchant/payments'] = () => json(200, { data: [], meta: { next_cursor: null } })
+}
+
 export const bearer = (req: Request) => req.headers.get('Authorization')
 
 /** Pasang fake backend untuk setiap test di file ini; sesi lokal dikosongkan di awal tiap test. */
