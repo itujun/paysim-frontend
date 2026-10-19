@@ -10,6 +10,8 @@ const friendly: Partial<Record<string, string>> = {
   [ErrorCode.Network]: 'Tidak dapat terhubung ke server. Periksa koneksi kamu.',
   [ErrorCode.Unavailable]: 'Server sedang sibuk. Coba lagi sebentar lagi.',
   [ErrorCode.Internal]: 'Terjadi kesalahan pada server. Coba lagi nanti.',
+  [ErrorCode.PaymentGatewayError]: 'Midtrans sedang tidak dapat dihubungi. Coba lagi nanti.',
+  [ErrorCode.IdempotencyInProgress]: 'Permintaan sebelumnya masih diproses. Coba lagi sebentar.',
 }
 
 export interface FieldIssue {

@@ -22,6 +22,7 @@ const balance = {
 beforeEach(() => {
   // Dashboard user memuat saldo & riwayat; route test tidak menguji isinya.
   api.routes['/api/wallet/balance'] = () => json(200, { data: balance })
+  api.routes['/api/config'] = () => json(200, { data: { features: { simulated_topup: false } } })
   api.routes['/api/wallet/transactions'] = () =>
     json(200, { data: [], meta: { next_cursor: null } })
 })

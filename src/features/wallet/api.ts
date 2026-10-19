@@ -1,6 +1,12 @@
-import type { Balance, TransactionFilters, WalletTransaction } from '@/features/wallet/types'
-import { apiGet, apiList } from '@/lib/api-client'
-import type { ListResult } from '@/lib/api-client'
+import type {
+  Balance,
+  CreatedTopup,
+  Topup,
+  TransactionFilters,
+  WalletTransaction,
+} from '@/features/wallet/types'
+import { apiGet, apiList, apiMutate, apiPost } from '@/lib/api-client'
+import type { ListResult, MutationResult } from '@/lib/api-client'
 
 export const HISTORY_PAGE_SIZE = 20
 
@@ -23,4 +29,21 @@ export function listTransactions(
       to: filters.to,
     },
   })
+}
+
+/** Top-up Midtrans: tanpa Idempotency-Key — retry hanya membuat top-up pending baru (tanpa uang berpindah). */
+export function createTopup(amount: string): Promise<CreatedTopup> {
+  return apiPost<CreatedTopup>('/api/wallet/topup', { amount })
+}
+
+/** Top-up simulasi instan: menambah saldo langsung, wajib Idempotency-Key. */
+export function simulateTopup(
+  amount: string,
+  idempotencyKey: string,
+): Promise<MutationResult<Topup>> {
+  return apiMutate<Topup>('/api/wallet/topup/simulated', { amount }, idempotencyKey)
+}
+
+export function getTopup(id: string, signal?: AbortSignal): Promise<Topup> {
+  return apiGet<Topup>(`/api/wallet/topups/${encodeURIComponent(id)}`, { signal })
 }

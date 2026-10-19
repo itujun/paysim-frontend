@@ -45,6 +45,9 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 - Query: definisi `queryOptions`/`infiniteQueryOptions` di `features/<fitur>/queries.ts` beserta key factory (`walletKeys`). Setelah mutasi saldo → `invalidateQueries({ queryKey: walletKeys.all })`.
 - Filter list disimpan di URL search params (bisa dibagikan, tombol back bekerja); nilai URL tidak valid diabaikan.
 - Wallet ID singkat: `shortWalletId` (4 awal + 8 akhir — awalan UUIDv7 = timestamp, mirip antar wallet).
+- Sinyal fitur backend: `useSimulatedTopupEnabled()` (`features/config/queries.ts`, `GET /api/config`, `staleTime: Infinity`); gagal/memuat = fitur disembunyikan.
+- Pindah ke luar SPA (halaman Midtrans) hanya lewat `redirectTo` (`lib/browser.ts`, hanya `https:`); di test di-`vi.mock`.
+- Toast sonner menyimpan state global antar test → assert lewat `vi.spyOn(toast, 'success')`, bukan DOM.
 
 ## Konvensi Form
 
@@ -59,7 +62,8 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 3. **Idempotency-Key** (wajib, tanpa header → `400`) pada mutasi uang: transfer P2P, top-up simulasi, create payment request, dan create refund.
    - Buat `crypto.randomUUID()` saat user menekan tombol (satu aksi = satu key), simpan di state form, pakai ulang key yang sama untuk retry (termasuk setelah `409`, `429`, `503`, atau jaringan putus).
    - Key baru hanya untuk aksi baru: setelah sukses, atau saat user mengubah nominal/tujuan (key lama + payload beda = `422 IDEMPOTENCY_KEY_REUSED`).
-   - `409 IDEMPOTENCY_IN_PROGRESS` → tunggu sebentar lalu ulang dengan key sama. Header `Idempotent-Replayed: true` = hasil lama, jangan tampilkan notifikasi sukses ganda.
+   - Pakai hook `useIdempotencyKey()` (`src/hooks/use-idempotency-key.ts`): panggil `keyFor(payload)` di dalam `mutationFn` (key sama selama payload sama), `reset()` setelah sukses.
+   - `409 IDEMPOTENCY_IN_PROGRESS` sudah diulang otomatis oleh `apiMutate` (3× jeda 1 dtk, key sama). Header `Idempotent-Replayed: true` = hasil lama, jangan tampilkan notifikasi sukses ganda.
 4. **Transfer** memakai wallet ID tujuan (ditampilkan di dashboard penerima untuk disalin), bukan email.
 
 ## Aturan Efisiensi Token (Instruksi Respons Claude)

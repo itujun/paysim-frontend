@@ -13,7 +13,10 @@ function page(load: () => Promise<{ default: ComponentType }>) {
 }
 
 const nav = {
-  user: [{ to: '/user', label: 'Dashboard', end: true }],
+  user: [
+    { to: '/user', label: 'Dashboard', end: true },
+    { to: '/user/topup', label: 'Top-up' },
+  ],
   merchant: [{ to: '/merchant', label: 'Dashboard', end: true }],
   admin: [{ to: '/admin', label: 'Dashboard', end: true }],
 } satisfies Record<Role, NavItem[]>
@@ -40,7 +43,13 @@ export const routes: RouteObject[] = [
           { path: 'register', lazy: page(() => import('@/routes/register')) },
         ],
       },
-      roleArea('user', [{ index: true, lazy: page(() => import('@/routes/user/dashboard')) }]),
+      roleArea('user', [
+        { index: true, lazy: page(() => import('@/routes/user/dashboard')) },
+        { path: 'topup', lazy: page(() => import('@/routes/user/topup')) },
+        // Statis menang atas `:id`: tujuan kembali dari halaman Midtrans.
+        { path: 'topups/finish', lazy: page(() => import('@/routes/user/topup-finish')) },
+        { path: 'topups/:id', lazy: page(() => import('@/routes/user/topup-status')) },
+      ]),
       roleArea('merchant', [
         { index: true, lazy: page(() => import('@/routes/merchant/dashboard')) },
       ]),

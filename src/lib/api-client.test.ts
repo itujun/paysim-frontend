@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { apiGet, apiList, apiMutate, authPost } from '@/lib/api-client'
+import {
+  apiGet,
+  apiList,
+  apiMutate,
+  authPost,
+  IN_PROGRESS_MAX_RETRIES,
+  IN_PROGRESS_RETRY_DELAY_MS,
+} from '@/lib/api-client'
 import { ApiError, ErrorCode } from '@/lib/api-error'
 import { applySessionResponse, getFreshAccessToken, getSession } from '@/lib/auth'
 import type { SessionResponse } from '@/lib/auth'
@@ -117,6 +124,58 @@ describe('apiMutate', () => {
       expect(req.headers.get('Idempotency-Key')).toBe('key-2')
       expect(await req.json()).toEqual({ amount: '5.00' })
     }
+  })
+
+  describe('409 IDEMPOTENCY_IN_PROGRESS', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('diulang setelah jeda dengan key & body sama sampai hasilnya tersedia', async () => {
+      vi.useFakeTimers()
+      applySessionResponse(sessionBody('valid'))
+      let n = 0
+      api.routes['/api/wallet/transfer'] = () =>
+        ++n < 3
+          ? apiErr(409, ErrorCode.IdempotencyInProgress)
+          : json(201, { data: { ok: true } }, { 'Idempotent-Replayed': 'true' })
+
+      const promise = apiMutate('/api/wallet/transfer', { amount: '5.00' }, 'key-3')
+      await vi.advanceTimersByTimeAsync(IN_PROGRESS_RETRY_DELAY_MS - 1)
+      expect(callsTo('/api/wallet/transfer')).toHaveLength(1) // belum diulang sebelum jeda
+      await vi.advanceTimersByTimeAsync(IN_PROGRESS_RETRY_DELAY_MS * 2)
+
+      await expect(promise).resolves.toEqual({ data: { ok: true }, replayed: true })
+      const sent = callsTo('/api/wallet/transfer')
+      expect(sent).toHaveLength(3)
+      for (const req of sent) {
+        expect(req.headers.get('Idempotency-Key')).toBe('key-3')
+        expect(await req.json()).toEqual({ amount: '5.00' })
+      }
+    })
+
+    it('berhenti setelah batas percobaan dan meneruskan 409', async () => {
+      vi.useFakeTimers()
+      applySessionResponse(sessionBody('valid'))
+      api.routes['/api/wallet/transfer'] = () => apiErr(409, ErrorCode.IdempotencyInProgress)
+
+      const promise = apiMutate('/api/wallet/transfer', {}, 'k').catch((e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(IN_PROGRESS_RETRY_DELAY_MS * (IN_PROGRESS_MAX_RETRIES + 1))
+
+      expect(await promise).toMatchObject({ code: ErrorCode.IdempotencyInProgress })
+      expect(callsTo('/api/wallet/transfer')).toHaveLength(IN_PROGRESS_MAX_RETRIES + 1)
+    })
+
+    it('error lain (422 bisnis, 503) tidak diulang otomatis', async () => {
+      applySessionResponse(sessionBody('valid'))
+      api.routes['/api/a'] = () => apiErr(422, ErrorCode.InsufficientBalance)
+      api.routes['/api/b'] = () => apiErr(503, ErrorCode.Unavailable)
+
+      await expect(apiMutate('/api/a', {}, 'k')).rejects.toMatchObject({ status: 422 })
+      await expect(apiMutate('/api/b', {}, 'k')).rejects.toMatchObject({ status: 503 })
+      expect(callsTo('/api/a')).toHaveLength(1)
+      expect(callsTo('/api/b')).toHaveLength(1)
+    })
   })
 })
 

@@ -1,4 +1,4 @@
-import { ApiError, ErrorCode, networkError, toApiError } from '@/lib/api-error'
+import { ApiError, ErrorCode, isApiError, networkError, toApiError } from '@/lib/api-error'
 import { clearSession, getFreshAccessToken, getSession, refreshSession } from '@/lib/auth'
 
 // Satu-satunya tempat yang tahu dua bentuk respons backend:
@@ -140,9 +140,32 @@ export async function apiPost<T>(
   return unwrap(res, await readJson(res)).data as T
 }
 
+/** `409 IDEMPOTENCY_IN_PROGRESS` = request sebelumnya (key sama) masih diproses server. */
+export const IN_PROGRESS_RETRY_DELAY_MS = 1000
+export const IN_PROGRESS_MAX_RETRIES = 3
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason as Error)
+      return
+    }
+    const id = setTimeout(resolve, ms)
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(id)
+        reject(signal.reason as Error)
+      },
+      { once: true },
+    )
+  })
+}
+
 /**
  * POST mutasi uang dengan Idempotency-Key. Key dibuat SEKALI per aksi user dan dipakai ulang
- * untuk setiap retry aksi yang sama (409/429/503/jaringan putus).
+ * untuk setiap retry aksi yang sama (409/429/503/jaringan putus). 409 IN_PROGRESS diulang
+ * otomatis beberapa kali dengan key sama — hasilnya diputar ulang begitu request pertama selesai.
  */
 export async function apiMutate<T>(
   path: string,
@@ -150,12 +173,25 @@ export async function apiMutate<T>(
   idempotencyKey: string,
   opts: Pick<RequestOptions, 'signal'> = {},
 ): Promise<MutationResult<T>> {
-  const res = await request(path, {
-    ...opts,
-    method: 'POST',
-    body,
-    headers: { 'Idempotency-Key': idempotencyKey },
-  })
+  const send = () =>
+    request(path, {
+      ...opts,
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    })
+  let res: Response
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await send()
+      break
+    } catch (err) {
+      if (!isApiError(err, ErrorCode.IdempotencyInProgress) || attempt >= IN_PROGRESS_MAX_RETRIES) {
+        throw err
+      }
+      await sleep(IN_PROGRESS_RETRY_DELAY_MS, opts.signal)
+    }
+  }
   return {
     data: unwrap(res, await readJson(res)).data as T,
     replayed: res.headers.get('Idempotent-Replayed') === 'true',

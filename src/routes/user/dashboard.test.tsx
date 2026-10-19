@@ -42,6 +42,7 @@ beforeEach(() => {
     })
   api.routes['/api/wallet/transactions'] = () =>
     json(200, { data: [], meta: { next_cursor: null } })
+  api.routes['/api/config'] = () => json(200, { data: { features: { simulated_topup: true } } })
 })
 
 describe('kartu saldo', () => {

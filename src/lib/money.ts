@@ -21,3 +21,8 @@ export function formatIDR(amount: Money): string {
 export function formatSignedIDR(amount: Money, direction: 'credit' | 'debit'): string {
   return `${direction === 'credit' ? '+' : '−'}${formatIDR(amount)}`
 }
+
+/** Nominal rupiah utuh dari konstanta number (batas/preset) — bukan untuk data dari server. */
+export function formatRupiah(rupiah: number): string {
+  return idr.format(rupiah)
+}
