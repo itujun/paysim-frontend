@@ -1,19 +1,21 @@
 # PaySim Frontend — Panduan Konteks Claude Code
 
 Aplikasi Single Page Application (SPA) untuk PaySim dengan tampilan berbasis role: `user`, `merchant`, dan `admin`.
+Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/docs/progress.md` (baca saat menyentuh integrasi API).
 
 ## Tech Stack Utama
 
-- Core: React 19.2.x + TypeScript + Vite
-- Styling & UI: Tailwind CSS v4 + `shadcn/ui`
+- Core: React 19.2.x + TypeScript 6 (strict, `noUncheckedIndexedAccess`) + Vite 8
+- Styling & UI: Tailwind CSS v4 (konfigurasi di `src/index.css`, tanpa `tailwind.config.ts`) + `shadcn/ui` (Radix, preset Nova)
 - Data Fetching & State: TanStack Query
 - Validasi Form: Zod (aturan validasi harus selaras dengan backend)
 
 ## Perintah Utama (Commands)
 
-- Jalankan dev server: `npm run dev`
-- Cek tipe & build: `npm run build`
-- Jalankan linter: `npm run lint`
+- Jalankan dev server: `npm run dev` (proxy `/api` → backend `localhost:8080`, ubah lewat `DEV_API_PROXY_TARGET`)
+- Cek tipe & build: `npm run build` (typecheck saja: `npm run typecheck`)
+- Linter: `npm run lint` (gagal bila ada warning) · Format: `npm run format` / `npm run format:check`
+- Tambah komponen shadcn: `npx shadcn@latest add <nama>`
 
 ## Struktur Folder & Arsitektur
 
@@ -23,14 +25,30 @@ Aplikasi Single Page Application (SPA) untuk PaySim dengan tampilan berbasis rol
 - `src/components/`: Komponen UI reusable (`shadcn/ui`).
 - `src/lib/auth.ts`: Manajemen token dan alur rotasi refresh-token.
 - `src/lib/api-client.ts`: Wrapper HTTP client terpusat dengan interceptor otomatis untuk menangani HTTP `401` (refresh token) dan parsing format error backend `{ "error": { "code", "message" } }`.
+- Import memakai alias `@/` (→ `src/`).
+
+## Kontrak API (WAJIB)
+
+1. **Satu origin:** Panggil API dengan path relatif `/api/...` (dev lewat proxy Vite, production lewat Caddy). Jangan menambah base URL absolut atau konfigurasi CORS.
+2. **Dua bentuk response, dibungkus hanya di `lib/api-client.ts`:** endpoint resource → `{ data, meta? }` (unwrap di `apiGet`/`apiPost`; `meta.next_cursor` wajib dipertahankan untuk list); endpoint auth (`/api/auth/*`) → objek langsung tanpa envelope (`authPost`, hanya dipakai `features/auth/api.ts`). `features/*/api.ts` lain tidak boleh tahu soal envelope.
+3. **Token:** access token (JSON body login/refresh) disimpan di memori, bukan `localStorage`. Refresh token ada di cookie `HttpOnly` yang dikirim browser otomatis — jangan dibaca/disimpan JS. `401` dengan `ACCESS_TOKEN_EXPIRED` → refresh lalu ulang request; `UNAUTHORIZED`/refresh gagal → ke halaman login.
+4. **Refresh single-flight:** hanya boleh ada satu `POST /api/auth/refresh` berjalan; request lain menunggu hasilnya. Dua refresh serentak dengan cookie sama dianggap reuse oleh backend dan seluruh sesi dicabut.
+5. **Uang selalu string desimal** (`"150000.05"`) di request maupun response — number JSON ditolak `400`. Tampilkan via `Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' })`; jangan `parseFloat` untuk aritmetika.
+6. **Error:** tampilkan berdasarkan `error.code`, bukan teks. `429 RATE_LIMITED` → baca header `Retry-After` (detik), tampilkan hitung mundur, jangan retry otomatis sebelum waktunya. `503` → aman diulang. `502 PAYMENT_GATEWAY_ERROR` (Midtrans gagal) → tawarkan top-up simulasi bila tersedia.
+7. **Waktu:** filter tanggal dikirim RFC3339 **dengan offset** (`2026-10-01T00:00:00+07:00`, `to` eksklusif). Cursor pagination diperlakukan opaque; ganti filter = reset cursor.
 
 ## Aturan Implementasi Fitur
 
-1. **Top-Up Dua Jalur:** Dashboard User wajib mendukung 2 jalur top-up: jalur utama via Midtrans Sandbox (Snap.js / redirect URL) dan jalur cadangan berlabel jelas "Top-up Simulasi Instan" untuk ketahanan demo.
+1. **Top-Up Dua Jalur:** jalur utama Midtrans Sandbox via **redirect** ke `redirect_url` (bukan Snap.js popup); saldo baru berubah setelah webhook, jadi halaman hasil memantau `GET /api/wallet/topups/:id` (`refetchInterval`, berhenti saat status bukan `pending`). Jalur cadangan berlabel jelas "Top-up Simulasi Instan" / "Mode Simulasi (demo)" — tombol hanya tampil bila `GET /api/config` → `features.simulated_topup === true`; tetap tangani `404` sebagai pertahanan kedua.
 2. **Jangan Optimistic Update pada Saldo:** Saldo di UI hanya boleh diperbarui dari data server (re-fetch/invalidate query TanStack Query), bukan dihitung manual di sisi client.
-3. **Idempotency-Key:** Sertakan header `Idempotency-Key` (UUID unik per aksi submit) pada request mutasi penting: transfer P2P, create payment request, dan create refund.
+3. **Idempotency-Key** (wajib, tanpa header → `400`) pada mutasi uang: transfer P2P, top-up simulasi, create payment request, dan create refund.
+   - Buat `crypto.randomUUID()` saat user menekan tombol (satu aksi = satu key), simpan di state form, pakai ulang key yang sama untuk retry (termasuk setelah `409`, `429`, `503`, atau jaringan putus).
+   - Key baru hanya untuk aksi baru: setelah sukses, atau saat user mengubah nominal/tujuan (key lama + payload beda = `422 IDEMPOTENCY_KEY_REUSED`).
+   - `409 IDEMPOTENCY_IN_PROGRESS` → tunggu sebentar lalu ulang dengan key sama. Header `Idempotent-Replayed: true` = hasil lama, jangan tampilkan notifikasi sukses ganda.
+4. **Transfer** memakai wallet ID tujuan (ditampilkan di dashboard penerima untuk disalin), bukan email.
 
 ## Aturan Efisiensi Token (Instruksi Respons Claude)
 
 - Jawab singkat, padat, dan langsung pada kode tanpa penjelasan pengantar yang panjang.
 - Gunakan komponen `shadcn/ui` yang sudah ada di `src/components/` sebelum membuat komponen baru dari nol.
+- Sebelum menyatakan selesai: `npm run lint`, `npm run format:check`, `npm run build` hijau.
