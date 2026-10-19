@@ -29,15 +29,16 @@ Target proxy bisa diganti lewat `DEV_API_PROXY_TARGET` (salin `.env.example` →
 | `npm run lint` / `lint:fix`       | ESLint, gagal bila ada warning                     |
 | `npm run format` / `format:check` | Prettier (+ urutkan class Tailwind)                |
 | `npm run typecheck`               | Typecheck saja                                     |
+| `npm test` / `test:watch`         | Unit test (Vitest)                                 |
 
-CI (`.github/workflows/ci.yml`): lint → format check → typecheck + build → `npm audit` dependency production.
+CI (`.github/workflows/ci.yml`): lint → format check → test → typecheck + build → `npm audit` dependency production.
 
 ## Struktur
 
 ```
 src/
 ├── components/ui/   # komponen shadcn (tambah: npx shadcn@latest add <nama>)
-├── lib/             # utilitas (cn, api-client, auth)
+├── lib/             # api-client, auth (sesi + refresh), api-error, query-client
 ├── App.tsx
 └── main.tsx
 ```

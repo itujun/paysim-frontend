@@ -38,4 +38,9 @@ export default defineConfig([
     files: ['src/components/ui/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
+  {
+    // Test: `calls[0]!` setelah assert jumlah panggilan lebih jelas daripada guard berulang.
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
 ])

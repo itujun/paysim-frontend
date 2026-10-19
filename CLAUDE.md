@@ -15,6 +15,7 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 - Jalankan dev server: `npm run dev` (proxy `/api` → backend `localhost:8080`, ubah lewat `DEV_API_PROXY_TARGET`)
 - Cek tipe & build: `npm run build` (typecheck saja: `npm run typecheck`)
 - Linter: `npm run lint` (gagal bila ada warning) · Format: `npm run format` / `npm run format:check`
+- Test: `npm test` (Vitest, `*.test.ts` di samping file yang diuji)
 - Tambah komponen shadcn: `npx shadcn@latest add <nama>`
 
 ## Struktur Folder & Arsitektur
@@ -34,7 +35,7 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 3. **Token:** access token (JSON body login/refresh) disimpan di memori, bukan `localStorage`. Refresh token ada di cookie `HttpOnly` yang dikirim browser otomatis — jangan dibaca/disimpan JS. `401` dengan `ACCESS_TOKEN_EXPIRED` → refresh lalu ulang request; `UNAUTHORIZED`/refresh gagal → ke halaman login.
 4. **Refresh single-flight:** hanya boleh ada satu `POST /api/auth/refresh` berjalan; request lain menunggu hasilnya. Dua refresh serentak dengan cookie sama dianggap reuse oleh backend dan seluruh sesi dicabut.
 5. **Uang selalu string desimal** (`"150000.05"`) di request maupun response — number JSON ditolak `400`. Tampilkan via `Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' })`; jangan `parseFloat` untuk aritmetika.
-6. **Error:** tampilkan berdasarkan `error.code`, bukan teks. `429 RATE_LIMITED` → baca header `Retry-After` (detik), tampilkan hitung mundur, jangan retry otomatis sebelum waktunya. `503` → aman diulang. `502 PAYMENT_GATEWAY_ERROR` (Midtrans gagal) → tawarkan top-up simulasi bila tersedia.
+6. **Error:** tampilkan berdasarkan `error.code`, bukan teks (`ApiError` di `lib/api-error.ts`). Input salah bisa `400 VALIDATION_ERROR` (aturan isi) **atau** `400 BAD_REQUEST` (JSON/tipe salah, mis. `to_wallet_id` bukan UUID) — validasi bentuk (UUID, format nominal) dengan Zod sebelum kirim. `429 RATE_LIMITED` → baca header `Retry-After` (detik), tampilkan hitung mundur, jangan retry otomatis sebelum waktunya. `503` → aman diulang. `502 PAYMENT_GATEWAY_ERROR` (Midtrans gagal) → tawarkan top-up simulasi bila tersedia.
 7. **Waktu:** filter tanggal dikirim RFC3339 **dengan offset** (`2026-10-01T00:00:00+07:00`, `to` eksklusif). Cursor pagination diperlakukan opaque; ganti filter = reset cursor.
 
 ## Aturan Implementasi Fitur
@@ -51,4 +52,4 @@ Kontrak API, keputusan, dan status task ada di repo backend: `../paysim-backend/
 
 - Jawab singkat, padat, dan langsung pada kode tanpa penjelasan pengantar yang panjang.
 - Gunakan komponen `shadcn/ui` yang sudah ada di `src/components/` sebelum membuat komponen baru dari nol.
-- Sebelum menyatakan selesai: `npm run lint`, `npm run format:check`, `npm run build` hijau.
+- Sebelum menyatakan selesai: `npm run lint`, `npm run format:check`, `npm test`, `npm run build` hijau.

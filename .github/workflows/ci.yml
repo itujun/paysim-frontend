@@ -27,6 +27,8 @@ jobs:
         run: npm run lint
       - name: Format
         run: npm run format:check
+      - name: Test
+        run: npm test
       # `build` = `tsc -b` (typecheck) lalu `vite build`.
       - name: Typecheck + build
         run: npm run build
