@@ -52,6 +52,18 @@ export const routes: RouteObject[] = [
         { path: 'topups/finish', lazy: page(() => import('@/routes/user/topup-finish')) },
         { path: 'topups/:id', lazy: page(() => import('@/routes/user/topup-status')) },
       ]),
+      // Halaman bayar invoice (tujuan checkout_url merchant): di luar /user agar tautan pendek &
+      // stabil, tetapi milik role user dengan layout yang sama. Belum login → login lalu kembali.
+      {
+        path: 'pay/:id',
+        element: <RequireAuth roles={['user']} />,
+        children: [
+          {
+            element: <AppShell nav={nav.user} />,
+            children: [{ index: true, lazy: page(() => import('@/routes/pay')) }],
+          },
+        ],
+      },
       roleArea('merchant', [
         { index: true, lazy: page(() => import('@/routes/merchant/dashboard')) },
       ]),

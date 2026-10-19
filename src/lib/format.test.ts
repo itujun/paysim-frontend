@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { localDayRange, parseLocalDate, toRFC3339Local } from '@/lib/datetime'
-import { formatIDR, formatSignedIDR } from '@/lib/money'
+import { formatIDR, formatSignedIDR, toCents } from '@/lib/money'
 
 // Intl memakai spasi tak-terputus antara "Rp" dan angka; samakan agar assert mudah dibaca.
 const plain = (s: string) => s.replace(/\u00a0/g, ' ')
@@ -63,4 +63,22 @@ describe('tanggal lokal → RFC3339 dengan offset', () => {
       expect(parseLocalDate(v)).toBeNull()
     },
   )
+})
+
+describe('toCents (perbandingan uang eksak)', () => {
+  it.each([
+    ['0.00', 0n],
+    ['25000.50', 2500050n],
+    ['25000.5', 2500050n],
+    ['25000', 2500000n],
+    ['9999999999999999.99', 999999999999999999n],
+    ['-1.05', -105n],
+  ] as const)('%s → %s', (input, want) => {
+    expect(toCents(input)).toBe(want)
+  })
+
+  it('urutan tepat di batas sen (tanpa float)', () => {
+    expect(toCents('25000.49') < toCents('25000.50')).toBe(true)
+    expect(toCents('9007199254740993.01') > toCents('9007199254740993.00')).toBe(true)
+  })
 })

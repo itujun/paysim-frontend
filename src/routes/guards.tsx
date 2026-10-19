@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import type { Location } from 'react-router'
 
 import { ConnectionError, Forbidden, FullPageLoader } from '@/components/status-screens'
-import { roleHome } from '@/features/auth/roles'
+import { roleAreas, roleHome } from '@/features/auth/roles'
 import { useSession, useSessionRestore } from '@/features/auth/use-session'
 import type { Role } from '@/lib/auth'
 
@@ -53,7 +53,9 @@ export function PublicOnly() {
     const home = roleHome[session.user.role]
     const { from } = (location.state ?? {}) as LoginRedirectState
     // Halaman asal milik role lain (mis. sesi user A habis, lalu merchant B login) → dashboard sendiri.
-    const backToFrom = from !== undefined && isWithin(from.pathname, home)
+    const backToFrom =
+      from !== undefined &&
+      roleAreas[session.user.role].some((base) => isWithin(from.pathname, base))
     return <Navigate to={backToFrom ? from : home} replace />
   }
   // Pemulihan gagal sementara → tetap tampilkan form: user bisa login ulang.

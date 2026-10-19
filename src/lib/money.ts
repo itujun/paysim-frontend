@@ -22,6 +22,17 @@ export function formatSignedIDR(amount: Money, direction: 'credit' | 'debit'): s
   return `${direction === 'credit' ? '+' : '−'}${formatIDR(amount)}`
 }
 
+/**
+ * Uang → sen (BigInt) untuk PERBANDINGAN eksak (mis. saldo cukup?), tanpa float. Hanya untuk
+ * format backend (`"150000.05"`, maks. 2 desimal); bukan untuk aritmetika yang ditampilkan.
+ */
+export function toCents(amount: Money): bigint {
+  const negative = amount.startsWith('-')
+  const [int = '0', frac = ''] = (negative ? amount.slice(1) : amount).split('.')
+  const cents = BigInt(int) * 100n + BigInt(frac.padEnd(2, '0').slice(0, 2))
+  return negative ? -cents : cents
+}
+
 /** Nominal rupiah utuh dari konstanta number (batas/preset) — bukan untuk data dari server. */
 export function formatRupiah(rupiah: number): string {
   return idr.format(rupiah)

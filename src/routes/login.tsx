@@ -15,7 +15,12 @@ export default function LoginPage() {
       footer={
         <>
           Belum punya akun?{' '}
-          <Link to="/register" className="font-medium text-foreground underline underline-offset-4">
+          {/* Halaman asal ikut ke register: pembeli baru kembali ke halaman bayar setelah daftar. */}
+          <Link
+            to="/register"
+            state={{ from: state?.from } satisfies LoginRedirectState}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
             Daftar
           </Link>
         </>

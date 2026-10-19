@@ -27,6 +27,12 @@ export const ErrorCode = {
   RateLimited: 'RATE_LIMITED',
   PaymentGatewayError: 'PAYMENT_GATEWAY_ERROR',
   TopupNotFound: 'TOPUP_NOT_FOUND',
+  PaymentNotFound: 'PAYMENT_NOT_FOUND',
+  PaymentAlreadyPaid: 'PAYMENT_ALREADY_PAID',
+  PaymentExpired: 'PAYMENT_EXPIRED',
+  MerchantInactive: 'MERCHANT_INACTIVE',
+  PaymentAlreadyRefunded: 'PAYMENT_ALREADY_REFUNDED',
+  PaymentNotRefundable: 'PAYMENT_NOT_REFUNDABLE',
 
   // Khusus client: request tidak pernah mendapat respons HTTP.
   Network: 'NETWORK_ERROR',

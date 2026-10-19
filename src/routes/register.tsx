@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -24,6 +24,8 @@ export default function RegisterPage() {
   const [params, setParams] = useSearchParams()
   const kind: AccountKind = params.get('as') === 'merchant' ? 'merchant' : 'user'
   const navigate = useNavigate()
+  // Halaman asal (mis. /pay/:id) dari /login — dipertahankan sampai redirect pasca-login guard.
+  const { from } = (useLocation().state ?? {}) as LoginRedirectState
   const [reveal, setReveal] = useState<{
     registration: MerchantRegistration
     credentials: Credentials
@@ -36,7 +38,7 @@ export default function RegisterPage() {
     },
     onError: (_err, credentials) => {
       toast.success('Akun berhasil dibuat. Silakan masuk.')
-      const state: LoginRedirectState = { email: credentials.email }
+      const state: LoginRedirectState = { email: credentials.email, from }
       void navigate('/login', { replace: true, state })
     },
   })
@@ -62,7 +64,11 @@ export default function RegisterPage() {
       footer={
         <>
           Sudah punya akun?{' '}
-          <Link to="/login" className="font-medium text-foreground underline underline-offset-4">
+          <Link
+            to="/login"
+            state={{ from } satisfies LoginRedirectState}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
             Masuk
           </Link>
         </>
@@ -71,7 +77,11 @@ export default function RegisterPage() {
       <Tabs
         value={kind}
         onValueChange={(value) => {
-          setParams(value === 'merchant' ? { as: 'merchant' } : {}, { replace: true })
+          // state dipertahankan: halaman asal (from) tidak hilang saat berganti tab.
+          setParams(value === 'merchant' ? { as: 'merchant' } : {}, {
+            replace: true,
+            state: { from },
+          })
         }}
       >
         <TabsList className="mb-4 w-full">
