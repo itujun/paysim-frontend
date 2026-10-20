@@ -253,6 +253,92 @@ describe('akun /admin/users', () => {
   })
 })
 
+describe('refund /admin/refunds', () => {
+  it('semua merchant; klik nama merchant → filter merchant_id; filter Gagal', async () => {
+    const base = {
+      payment_id: 'p',
+      amount: '1000.00',
+      currency: 'IDR',
+      reason: null,
+      reference_id: 'r',
+      processed_at: '2026-10-20T03:00:00Z',
+      payment_description: null,
+    }
+    const a = {
+      ...base,
+      refund_id: 'a',
+      status: 'succeeded',
+      failure_code: null,
+      merchant_id: MERCHANT,
+      merchant_name: 'Toko Kopi',
+    }
+    const b = {
+      ...base,
+      refund_id: 'b',
+      status: 'failed',
+      failure_code: 'wallet_balance_limit',
+      merchant_id: WALLET,
+      merchant_name: 'Toko Teh',
+    }
+    api.routes['/api/admin/refunds'] = (r) => {
+      const q = query(r)
+      let data = [a, b]
+      if (q.get('merchant_id')) data = data.filter((x) => x.merchant_id === q.get('merchant_id'))
+      if (q.get('status')) data = data.filter((x) => x.status === q.get('status'))
+      return list(data)
+    }
+    const { router } = renderApp('/admin/refunds')
+    const rows = await screen.findByRole('list', { name: 'Daftar refund' })
+    expect(within(rows).getAllByRole('listitem')).toHaveLength(2)
+    expect(
+      within(rows).getByText('Saldo wallet pembeli sudah di batas maksimum.'),
+    ).toBeInTheDocument()
+
+    await userEvent.click(within(rows).getByRole('button', { name: 'Toko Kopi' }))
+    await waitFor(() => {
+      expect(router.state.location.search).toBe(`?merchant_id=${MERCHANT}`)
+    })
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('list', { name: 'Daftar refund' })).getAllByRole('listitem'),
+      ).toHaveLength(1)
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Hapus filter merchant' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Gagal' }))
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?status=failed')
+    })
+    await waitFor(() => {
+      expect(query(api.callsTo('/api/admin/refunds').at(-1)!).get('status')).toBe('failed')
+    })
+  })
+
+  it('merchant_id bukan UUID di URL diabaikan (tanpa chip, tanpa parameter)', async () => {
+    api.routes['/api/admin/refunds'] = () => list([])
+    renderApp('/admin/refunds?merchant_id=abc')
+    await screen.findByText('Belum ada refund')
+    expect(query(api.callsTo('/api/admin/refunds')[0]!).has('merchant_id')).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Hapus filter merchant' })).not.toBeInTheDocument()
+  })
+
+  it('daftar akun: merchant punya tautan Refund', async () => {
+    api.routes['/api/admin/users'] = () =>
+      list([
+        account({
+          role: 'merchant',
+          wallet: null,
+          merchant: { id: MERCHANT, business_name: 'Toko Kopi', balance: '0.00' },
+        }),
+      ])
+    renderApp('/admin/users')
+    const rows = await screen.findByRole('list', { name: 'Daftar akun' })
+    expect(within(rows).getByRole('link', { name: 'Refund' })).toHaveAttribute(
+      'href',
+      `/admin/refunds?merchant_id=${MERCHANT}`,
+    )
+  })
+})
+
 it('user membuka /admin → Akses ditolak', async () => {
   api.routes['/api/auth/refresh'] = () => json(200, sessionBody('tok', { role: 'user' }))
   renderApp('/admin/webhooks')

@@ -65,6 +65,7 @@ export function stubMerchantDashboard(api: FakeApi) {
       },
     })
   api.routes['/api/merchant/payments'] = () => json(200, { data: [], meta: { next_cursor: null } })
+  api.routes['/api/merchant/refunds'] = () => json(200, { data: [], meta: { next_cursor: null } })
 }
 
 export const bearer = (req: Request) => req.headers.get('Authorization')

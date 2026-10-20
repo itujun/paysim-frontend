@@ -61,3 +61,12 @@ export interface CreatedPayment {
   /** null bila PUBLIC_APP_URL backend kosong. */
   checkout_url: string | null
 }
+
+export type RefundStatus = Refund['status']
+
+/** Item `GET /api/merchant/refunds` & `GET /api/admin/refunds`: refund + konteks tampilan. */
+export interface RefundListItem extends Refund {
+  merchant_id: string
+  merchant_name: string
+  payment_description: string | null
+}

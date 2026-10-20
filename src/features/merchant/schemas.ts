@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { isHttpUrl, MAX_CALLBACK_URL_LEN, runeCount } from '@/features/auth/schemas'
+import {
+  callbackUrlSchema,
+  isHttpUrl,
+  MAX_CALLBACK_URL_LEN,
+  runeCount,
+} from '@/features/auth/schemas'
 import { transferAmountSchema } from '@/features/wallet/schemas'
 
 // Cermin `validateCreate` di backend `internal/usecase/payment/service.go` (+ `domain.MaxPaymentDescriptionLen`,
@@ -39,6 +44,11 @@ export const createPaymentSchema = z.object({
   // Tetap string di form (nilai ToggleGroup); dikonversi ke detik (number) di api.ts.
   expiresIn: z.enum(EXPIRY_OPTIONS.map((o) => o.value) as [string, ...string[]]),
 })
+
+/** Ubah callback default (dashboard) — aturan sama dengan register merchant. */
+export const callbackUrlFormSchema = z.object({ callbackUrl: callbackUrlSchema })
+
+export type CallbackUrlValues = z.output<typeof callbackUrlFormSchema>
 
 export type CreatePaymentInput = z.input<typeof createPaymentSchema>
 export type CreatePaymentValues = z.output<typeof createPaymentSchema>

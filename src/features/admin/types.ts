@@ -1,4 +1,4 @@
-import type { WebhookEventType, WebhookStatus } from '@/features/merchant/types'
+import type { RefundStatus, WebhookEventType, WebhookStatus } from '@/features/merchant/types'
 import type { Direction } from '@/features/wallet/types'
 import type { Role } from '@/lib/auth'
 import type { Money } from '@/lib/money'
@@ -72,4 +72,9 @@ export interface AdminWebhookFilters {
 export interface AdminAccountFilters {
   role?: Role
   q?: string
+}
+
+export interface AdminRefundFilters {
+  status?: RefundStatus
+  merchant_id?: string
 }

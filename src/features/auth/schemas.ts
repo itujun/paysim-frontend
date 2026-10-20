@@ -46,6 +46,14 @@ export function isHttpUrl(raw: string): boolean {
   }
 }
 
+/** Callback URL webhook merchant (wajib) — register & ubah callback di dashboard. */
+export const callbackUrlSchema = z
+  .string()
+  .trim()
+  .min(1, 'Callback URL wajib diisi')
+  .max(MAX_CALLBACK_URL_LEN, 'Callback URL terlalu panjang')
+  .refine(isHttpUrl, 'Harus URL http(s) lengkap, mis. https://tokoku.id/webhooks/paysim')
+
 export const loginSchema = z.object({
   email: emailSchema,
   // Login tidak membocorkan aturan password: cukup wajib diisi (backend sama).
@@ -78,12 +86,7 @@ export const registerMerchantSchema = z
         (s) => runeCount(s) <= MAX_BUSINESS_NAME_LEN,
         `Nama bisnis maksimal ${MAX_BUSINESS_NAME_LEN} karakter`,
       ),
-    callbackUrl: z
-      .string()
-      .trim()
-      .min(1, 'Callback URL wajib diisi')
-      .max(MAX_CALLBACK_URL_LEN, 'Callback URL terlalu panjang')
-      .refine(isHttpUrl, 'Harus URL http(s) lengkap, mis. https://tokoku.id/webhooks/paysim'),
+    callbackUrl: callbackUrlSchema,
   })
   .refine(passwordsMatch.check, passwordsMatch.params)
 

@@ -158,6 +158,14 @@ function AccountItem({ account: a }: { account: AdminAccount }) {
                   Webhook
                 </Link>
               )}
+              {a.merchant && (
+                <Link
+                  className="underline-offset-2 hover:underline"
+                  to={`/admin/refunds?merchant_id=${a.merchant.id}`}
+                >
+                  Refund
+                </Link>
+              )}
             </p>
           )}
         </div>

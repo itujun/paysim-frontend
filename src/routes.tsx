@@ -22,6 +22,7 @@ const nav = {
   admin: [
     { to: '/admin', label: 'Transaksi', end: true },
     { to: '/admin/webhooks', label: 'Webhook' },
+    { to: '/admin/refunds', label: 'Refund' },
     { to: '/admin/users', label: 'Akun' },
   ],
 } satisfies Record<Role, NavItem[]>
@@ -74,6 +75,7 @@ export const routes: RouteObject[] = [
       roleArea('admin', [
         { index: true, lazy: page(() => import('@/routes/admin/dashboard')) },
         { path: 'webhooks', lazy: page(() => import('@/routes/admin/webhooks')) },
+        { path: 'refunds', lazy: page(() => import('@/routes/admin/refunds')) },
         { path: 'users', lazy: page(() => import('@/routes/admin/users')) },
       ]),
       { path: '*', element: <NotFound /> },

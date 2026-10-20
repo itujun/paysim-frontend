@@ -44,6 +44,7 @@ beforeEach(() => {
   api.routes['/api/auth/refresh'] = () => json(200, sessionBody('tok', { role: 'merchant' }))
   api.routes['/api/merchant/profile'] = () => json(200, { data: profile })
   api.routes['/api/merchant/payments'] = () => json(200, { data: [], meta: { next_cursor: null } })
+  api.routes['/api/merchant/refunds'] = () => json(200, { data: [], meta: { next_cursor: null } })
 })
 
 describe('profil merchant', () => {

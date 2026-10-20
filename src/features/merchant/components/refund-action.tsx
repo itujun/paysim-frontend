@@ -11,17 +11,13 @@ import { runeCount } from '@/features/auth/schemas'
 import { refundPayment } from '@/features/merchant/api'
 import { MAX_DESCRIPTION_LEN } from '@/features/merchant/schemas'
 import { merchantKeys } from '@/features/merchant/queries'
-import type { MerchantPayment, Refund, RefundFailureCode } from '@/features/merchant/types'
+import type { MerchantPayment, Refund } from '@/features/merchant/types'
+import { refundFailureMessage } from '@/features/merchant/format'
 import { useCountdown } from '@/hooks/use-countdown'
 import { useIdempotencyKey } from '@/hooks/use-idempotency-key'
 import { ErrorCode, isApiError } from '@/lib/api-error'
 import { errorMessage } from '@/lib/error-message'
 import { formatIDR } from '@/lib/money'
-
-const failureMessage: Record<RefundFailureCode, string> = {
-  insufficient_merchant_balance: 'Saldo merchant tidak cukup untuk mengembalikan dana.',
-  wallet_balance_limit: 'Saldo wallet pembeli sudah di batas maksimum.',
-}
 
 function refundErrorMessage(err: unknown): string {
   if (isApiError(err, ErrorCode.PaymentAlreadyRefunded)) return 'Invoice ini sudah di-refund.'
@@ -108,7 +104,7 @@ export function RefundAction({ payment }: { payment: MerchantPayment }) {
         </div>
         {failed?.failure_code != null && (
           <p role="status" className="text-sm text-destructive">
-            Refund gagal: {failureMessage[failed.failure_code]}
+            Refund gagal: {refundFailureMessage[failed.failure_code]}
           </p>
         )}
         <FormAlert

@@ -1,8 +1,14 @@
 import { infiniteQueryOptions } from '@tanstack/react-query'
 
-import { listAccounts, listAdminTransactions, listWebhooks } from '@/features/admin/api'
+import {
+  listAccounts,
+  listAdminRefunds,
+  listAdminTransactions,
+  listWebhooks,
+} from '@/features/admin/api'
 import type {
   AdminAccountFilters,
+  AdminRefundFilters,
   AdminTransactionFilters,
   AdminWebhook,
   AdminWebhookFilters,
@@ -14,6 +20,7 @@ export const adminKeys = {
   accounts: () => [...adminKeys.all, 'accounts'] as const,
   transactions: () => [...adminKeys.all, 'transactions'] as const,
   webhooks: () => [...adminKeys.all, 'webhooks'] as const,
+  refunds: () => [...adminKeys.all, 'refunds'] as const,
 }
 
 const page = { initialPageParam: undefined as string | undefined }
@@ -51,3 +58,11 @@ export const webhooksQuery = (f: AdminWebhookFilters) =>
 export function inFlight(w: AdminWebhook): boolean {
   return w.status === 'pending' || w.status === 'retrying'
 }
+
+export const adminRefundsQuery = (f: AdminRefundFilters) =>
+  infiniteQueryOptions({
+    ...page,
+    queryKey: [...adminKeys.refunds(), f],
+    queryFn: ({ pageParam, signal }) => listAdminRefunds(f, pageParam, signal),
+    getNextPageParam: nextCursor,
+  })

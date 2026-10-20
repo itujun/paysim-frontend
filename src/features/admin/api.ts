@@ -1,11 +1,13 @@
 import type {
   AdminAccount,
   AdminAccountFilters,
+  AdminRefundFilters,
   AdminTransaction,
   AdminTransactionFilters,
   AdminWebhook,
   AdminWebhookFilters,
 } from '@/features/admin/types'
+import type { RefundListItem } from '@/features/merchant/types'
 import { apiList, apiPatch, apiPost } from '@/lib/api-client'
 import type { ListResult } from '@/lib/api-client'
 
@@ -55,6 +57,17 @@ export function listWebhooks(
   signal?: AbortSignal,
 ): Promise<ListResult<AdminWebhook>> {
   return apiList<AdminWebhook>('/api/admin/webhooks', {
+    signal,
+    query: { limit: ADMIN_PAGE_SIZE, cursor, status: f.status, merchant_id: f.merchant_id },
+  })
+}
+
+export function listAdminRefunds(
+  f: AdminRefundFilters,
+  cursor: string | undefined,
+  signal?: AbortSignal,
+): Promise<ListResult<RefundListItem>> {
+  return apiList<RefundListItem>('/api/admin/refunds', {
     signal,
     query: { limit: ADMIN_PAGE_SIZE, cursor, status: f.status, merchant_id: f.merchant_id },
   })

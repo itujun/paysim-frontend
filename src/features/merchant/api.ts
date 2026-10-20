@@ -4,8 +4,10 @@ import type {
   MerchantPayment,
   MerchantProfile,
   Refund,
+  RefundListItem,
+  RefundStatus,
 } from '@/features/merchant/types'
-import { apiGet, apiList, apiMutate, apiPost } from '@/lib/api-client'
+import { apiGet, apiList, apiMutate, apiPatch, apiPost } from '@/lib/api-client'
 import type { ListResult, MutationResult } from '@/lib/api-client'
 
 export const PAYMENTS_PAGE_SIZE = 20
@@ -22,6 +24,29 @@ export function listMerchantPayments(
     signal,
     query: { limit: PAYMENTS_PAGE_SIZE, cursor },
   })
+}
+
+export function listMerchantRefunds(
+  status: RefundStatus | undefined,
+  cursor: string | undefined,
+  signal?: AbortSignal,
+): Promise<ListResult<RefundListItem>> {
+  return apiList<RefundListItem>('/api/merchant/refunds', {
+    signal,
+    query: { limit: PAYMENTS_PAGE_SIZE, cursor, status },
+  })
+}
+
+/** Callback default untuk invoice BARU (invoice & webhook yang sudah ada tidak berubah). */
+export function updateCallbackUrl(callbackUrl: string): Promise<{ callback_url: string }> {
+  return apiPatch<{ callback_url: string }>('/api/merchant/callback-url', {
+    callback_url: callbackUrl,
+  })
+}
+
+/** API key baru tampil sekali; key lama langsung ditolak Payment API. */
+export function rotateApiKey(): Promise<{ api_key: string }> {
+  return apiPost<{ api_key: string }>('/api/merchant/api-key/rotate')
 }
 
 /** Secret baru tampil sekali; secret lama langsung tidak berlaku. */
