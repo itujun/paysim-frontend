@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
     test: {
       // Default node; test komponen memilih jsdom lewat komentar `// @vitest-environment jsdom`.
       setupFiles: ['./src/test/setup.ts'],
+      // > asyncUtilTimeout (setup.ts) agar findBy yang menunggu lama gagal dengan pesannya sendiri.
+      testTimeout: 15_000,
     },
   }
 })
