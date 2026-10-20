@@ -34,6 +34,11 @@ export const ErrorCode = {
   PaymentAlreadyRefunded: 'PAYMENT_ALREADY_REFUNDED',
   PaymentNotRefundable: 'PAYMENT_NOT_REFUNDABLE',
 
+  UserNotFound: 'USER_NOT_FOUND',
+  AdminAccountProtected: 'ADMIN_ACCOUNT_PROTECTED',
+  WebhookNotFound: 'WEBHOOK_NOT_FOUND',
+  WebhookNotRetryable: 'WEBHOOK_NOT_RETRYABLE',
+
   // Khusus client: request tidak pernah mendapat respons HTTP.
   Network: 'NETWORK_ERROR',
 } as const

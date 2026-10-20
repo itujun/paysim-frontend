@@ -19,7 +19,11 @@ const nav = {
     { to: '/user/transfer', label: 'Transfer' },
   ],
   merchant: [{ to: '/merchant', label: 'Dashboard', end: true }],
-  admin: [{ to: '/admin', label: 'Dashboard', end: true }],
+  admin: [
+    { to: '/admin', label: 'Transaksi', end: true },
+    { to: '/admin/webhooks', label: 'Webhook' },
+    { to: '/admin/users', label: 'Akun' },
+  ],
 } satisfies Record<Role, NavItem[]>
 
 /** Area satu role: guard RBAC → layout → halaman. */
@@ -67,7 +71,11 @@ export const routes: RouteObject[] = [
       roleArea('merchant', [
         { index: true, lazy: page(() => import('@/routes/merchant/dashboard')) },
       ]),
-      roleArea('admin', [{ index: true, lazy: page(() => import('@/routes/admin/dashboard')) }]),
+      roleArea('admin', [
+        { index: true, lazy: page(() => import('@/routes/admin/dashboard')) },
+        { path: 'webhooks', lazy: page(() => import('@/routes/admin/webhooks')) },
+        { path: 'users', lazy: page(() => import('@/routes/admin/users')) },
+      ]),
       { path: '*', element: <NotFound /> },
     ],
   },

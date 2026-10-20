@@ -130,14 +130,32 @@ export async function apiList<T>(path: string, opts: ReadOptions = {}): Promise<
   return { data: body.data as T[], meta }
 }
 
+async function sendJson<T>(
+  method: 'POST' | 'PATCH',
+  path: string,
+  body: unknown,
+  opts: Pick<RequestOptions, 'signal'>,
+): Promise<T> {
+  const res = await request(path, { ...opts, method, body })
+  return unwrap(res, await readJson(res)).data as T
+}
+
 /** POST tanpa Idempotency-Key (mis. create top-up Midtrans) → isi `data`. */
-export async function apiPost<T>(
+export function apiPost<T>(
   path: string,
   body?: unknown,
   opts: Pick<RequestOptions, 'signal'> = {},
 ): Promise<T> {
-  const res = await request(path, { ...opts, method: 'POST', body })
-  return unwrap(res, await readJson(res)).data as T
+  return sendJson<T>('POST', path, body, opts)
+}
+
+/** PATCH (ubah sebagian resource, mis. status akun di panel admin) → isi `data`. */
+export function apiPatch<T>(
+  path: string,
+  body: unknown,
+  opts: Pick<RequestOptions, 'signal'> = {},
+): Promise<T> {
+  return sendJson<T>('PATCH', path, body, opts)
 }
 
 /** `409 IDEMPOTENCY_IN_PROGRESS` = request sebelumnya (key sama) masih diproses server. */

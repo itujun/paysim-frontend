@@ -1,9 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { ReceiptTextIcon } from 'lucide-react'
-import { useId } from 'react'
-import { useSearchParams } from 'react-router'
-
-import { QueryError } from '@/components/query-error'
+import { DateRangeFields, InvalidRangeMessage } from '@/components/date-range-fields'
+import { InfiniteList } from '@/components/infinite-list'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -13,15 +11,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TransactionItem } from '@/features/wallet/components/transaction-item'
 import { transactionsQuery } from '@/features/wallet/queries'
 import type { TransactionFilters, WalletTransactionType } from '@/features/wallet/types'
-import { localDayRange, parseLocalDate } from '@/lib/datetime'
-import { cn } from '@/lib/utils'
+import { useUrlFilters, urlDay } from '@/hooks/use-url-filters'
+import { isInvalidRange, localDayRange } from '@/lib/datetime'
 
 const categories = [
   { value: 'all', label: 'Semua', types: [] },
@@ -38,52 +34,32 @@ const categories = [
 
 type Category = (typeof categories)[number]['value']
 
-/** Filter tersimpan di URL (`?type=topup&from=2026-10-01&to=2026-10-19`): bisa dibagikan & tombol back bekerja. */
+/** Filter di URL (`?type=topup&from=2026-10-01&to=2026-10-19`). */
 function useHistoryFilters() {
-  const [params, setParams] = useSearchParams()
-  const category = categories.find((c) => c.value === params.get('type')) ?? categories[0]
-  // Tanggal tidak valid di URL (diketik manual) diabaikan.
-  const fromDay = parseLocalDate(params.get('from') ?? '') ? (params.get('from') ?? '') : ''
-  const toDay = parseLocalDate(params.get('to') ?? '') ? (params.get('to') ?? '') : ''
-  const invalidRange = fromDay !== '' && toDay !== '' && fromDay > toDay
+  const { get, update } = useUrlFilters<'type' | 'from' | 'to'>()
+  const category = categories.find((c) => c.value === get('type')) ?? categories[0]
+  const fromDay = urlDay(get('from'))
+  const toDay = urlDay(get('to'))
 
   const filters: TransactionFilters = {
     types: [...category.types],
     ...localDayRange(fromDay || undefined, toDay || undefined),
   }
-
-  function update(patch: Partial<Record<'type' | 'from' | 'to', string>>) {
-    // Ganti filter = query baru dari halaman pertama (cursor lama tidak berlaku).
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        for (const [key, value] of Object.entries(patch)) {
-          if (value === '' || (key === 'type' && value === 'all')) next.delete(key)
-          else next.set(key, value)
-        }
-        return next
-      },
-      { replace: true },
-    )
-  }
-
   const active = category.value !== 'all' || fromDay !== '' || toDay !== ''
-  return { category: category.value, fromDay, toDay, invalidRange, filters, active, update }
+  return { category: category.value, fromDay, toDay, filters, active, update }
 }
 
 export function TransactionHistory() {
-  const { category, fromDay, toDay, invalidRange, filters, active, update } = useHistoryFilters()
+  const { category, fromDay, toDay, filters, active, update } = useHistoryFilters()
+  const invalidRange = isInvalidRange(fromDay, toDay)
   const query = useInfiniteQuery({
     ...transactionsQuery(filters),
     enabled: !invalidRange,
     // Saat filter berganti, daftar lama tetap tampil (redup) sampai hasil baru datang.
     placeholderData: keepPreviousData,
   })
-  const items = query.data?.pages.flatMap((p) => p.data) ?? []
-  const fromId = useId()
-  const toId = useId()
   const reset = () => {
-    update({ type: 'all', from: '', to: '' })
+    update({ type: '', from: '', to: '' })
   }
 
   return (
@@ -102,7 +78,7 @@ export function TransactionHistory() {
           value={category}
           onValueChange={(value: Category | '') => {
             // Klik ulang item aktif mengirim '' → anggap "Semua".
-            update({ type: value === '' ? 'all' : value })
+            update({ type: value === 'all' ? '' : value })
           }}
         >
           {categories.map((c) => (
@@ -113,114 +89,60 @@ export function TransactionHistory() {
         </ToggleGroup>
 
         <div className="flex flex-wrap items-end gap-3">
-          <Field className="w-auto" data-invalid={invalidRange}>
-            <FieldLabel htmlFor={fromId}>Dari tanggal</FieldLabel>
-            <Input
-              id={fromId}
-              type="date"
-              value={fromDay}
-              aria-invalid={invalidRange}
-              onChange={(e) => {
-                update({ from: e.target.value })
-              }}
-            />
-          </Field>
-          <Field className="w-auto" data-invalid={invalidRange}>
-            <FieldLabel htmlFor={toId}>Sampai tanggal</FieldLabel>
-            <Input
-              id={toId}
-              type="date"
-              value={toDay}
-              aria-invalid={invalidRange}
-              onChange={(e) => {
-                update({ to: e.target.value })
-              }}
-            />
-          </Field>
+          <DateRangeFields from={fromDay} to={toDay} onChange={update} />
           {active && (
             <Button variant="ghost" size="sm" onClick={reset}>
               Reset filter
             </Button>
           )}
         </div>
-        {invalidRange && <FieldError>Tanggal awal tidak boleh setelah tanggal akhir.</FieldError>}
+        {invalidRange && <InvalidRangeMessage />}
       </div>
 
-      {invalidRange ? null : query.isPending ? (
-        <ul aria-label="Memuat riwayat" className="divide-y">
-          {Array.from({ length: 4 }, (_, i) => (
-            <li key={i} className="flex items-center gap-3 py-3">
-              <Skeleton className="size-9 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-24" />
-              </div>
-              <Skeleton className="h-4 w-24" />
-            </li>
-          ))}
-        </ul>
-      ) : query.isError && items.length === 0 ? (
-        <QueryError
-          title="Riwayat gagal dimuat"
-          error={query.error}
-          onRetry={() => {
-            void query.refetch()
-          }}
-        />
-      ) : items.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ReceiptTextIcon />
-            </EmptyMedia>
-            <EmptyTitle>{active ? 'Tidak ada transaksi' : 'Belum ada transaksi'}</EmptyTitle>
-            <EmptyDescription>
-              {active
-                ? 'Tidak ada transaksi yang cocok dengan filter ini.'
-                : 'Transaksi top-up dan transfer akan muncul di sini.'}
-            </EmptyDescription>
-          </EmptyHeader>
-          {active && (
-            <EmptyContent>
-              <Button variant="outline" size="sm" onClick={reset}>
-                Reset filter
-              </Button>
-            </EmptyContent>
-          )}
-        </Empty>
-      ) : (
-        <div className="space-y-3">
-          <ul
-            aria-label="Daftar transaksi"
-            aria-busy={query.isPlaceholderData}
-            className={cn('divide-y', query.isPlaceholderData && 'opacity-60')}
-          >
-            {items.map((tx) => (
-              <TransactionItem key={tx.id} tx={tx} />
-            ))}
-          </ul>
-          {query.isFetchNextPageError && (
-            <QueryError
-              title="Halaman berikutnya gagal dimuat"
-              error={query.error}
-              onRetry={() => {
-                void query.fetchNextPage()
-              }}
-            />
-          )}
-          {query.hasNextPage && !query.isFetchNextPageError && (
-            <Button
-              variant="outline"
-              className="w-full"
-              disabled={query.isFetchingNextPage}
-              onClick={() => {
-                void query.fetchNextPage()
-              }}
-            >
-              {query.isFetchingNextPage ? 'Memuat…' : 'Muat lebih banyak'}
-            </Button>
-          )}
-        </div>
+      {!invalidRange && (
+        <InfiniteList
+          query={query}
+          label="Daftar transaksi"
+          errorTitle="Riwayat gagal dimuat"
+          skeleton={
+            <ul aria-label="Memuat riwayat" className="divide-y">
+              {Array.from({ length: 4 }, (_, i) => (
+                <li key={i} className="flex items-center gap-3 py-3">
+                  <Skeleton className="size-9 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <Skeleton className="h-4 w-24" />
+                </li>
+              ))}
+            </ul>
+          }
+          empty={
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ReceiptTextIcon />
+                </EmptyMedia>
+                <EmptyTitle>{active ? 'Tidak ada transaksi' : 'Belum ada transaksi'}</EmptyTitle>
+                <EmptyDescription>
+                  {active
+                    ? 'Tidak ada transaksi yang cocok dengan filter ini.'
+                    : 'Transaksi top-up dan transfer akan muncul di sini.'}
+                </EmptyDescription>
+              </EmptyHeader>
+              {active && (
+                <EmptyContent>
+                  <Button variant="outline" size="sm" onClick={reset}>
+                    Reset filter
+                  </Button>
+                </EmptyContent>
+              )}
+            </Empty>
+          }
+        >
+          {(tx) => <TransactionItem key={tx.id} tx={tx} />}
+        </InfiniteList>
       )}
     </section>
   )

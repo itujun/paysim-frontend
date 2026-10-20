@@ -86,7 +86,7 @@ describe('RBAC', () => {
   it.each([
     ['user', 'Dashboard Pengguna'],
     ['merchant', 'Dashboard Merchant'],
-    ['admin', 'Dashboard Admin'],
+    ['admin', 'Transaksi'],
   ] as const)('%s hanya melihat area sendiri', async (role, heading) => {
     cookieSessionFor(role)
     renderApp(`/${role}`)
@@ -109,7 +109,7 @@ describe('halaman tamu', () => {
     cookieSessionFor('admin')
     const { router } = renderApp('/login')
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard Admin' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Transaksi', level: 1 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/admin')
   })
 

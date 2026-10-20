@@ -32,6 +32,11 @@ export function parseLocalDate(value: string): Date | null {
     : null
 }
 
+/** Rentang hari (`YYYY-MM-DD`, string sebanding urutan tanggal) terbalik: awal setelah akhir. */
+export function isInvalidRange(fromDay: string, toDay: string): boolean {
+  return fromDay !== '' && toDay !== '' && fromDay > toDay
+}
+
 /**
  * Rentang hari lokal untuk filter riwayat: `from` = awal hari pertama (inklusif),
  * `to` = awal hari SETELAH hari terakhir (eksklusif, sesuai backend).
